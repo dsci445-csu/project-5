@@ -1,6 +1,8 @@
 ---
 title: "Lucas_work"
+author: "Lucas Hartney"
 output: html_document
+
 ---
 
 ```{r}
