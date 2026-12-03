@@ -1,0 +1,15 @@
+---
+title: "Slides"
+author: "Alejandro Lopez, Lucas Hartney, Mi Zheng, Roman Mumford"
+date: "2026-12-03"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+
+
+
+
