@@ -7,9 +7,6 @@ output: pdf_document
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE)
-```
-
-```{r}
 set.seed(445)
 library(GGally)
 library(ISLR)
@@ -23,43 +20,45 @@ library(purrr)
 ```
 
 
+
+
 ### Preliminary Research
 
 ```{r}
-afqt_scores_data <- read.csv("~/DSCI445/project-5/veo_AFQT_scores.csv")
-DOD_code_paygrade <- read.csv("~/DSCI445/project-5/veo_DOD_code_paygrade.csv") 
+#afqt_scores_data <- read.csv("~/DSCI445/project-5/veo_AFQT_scores.csv")
+#DOD_code_paygrade <- read.csv("~/DSCI445/project-5/veo_DOD_code_paygrade.csv") 
 
-scores_pair <- ggpairs(afqt_scores_data)
-code_pair <- ggpairs(DOD_code_paygrade)
+#scores_pair <- ggpairs(afqt_scores_data)
+#code_pair <- ggpairs(DOD_code_paygrade)
 
-scores_pair
-code_pair
+#scores_pair
+#code_pair
 
-pdf(file = "~/DSCI445/project-5/scores_plots.pdf",
-    width = 24,
-    height = 24,
-    onefile = TRUE)
+#pdf(file = "~/DSCI445/project-5/scores_plots.pdf",
+#    width = 24,
+#    height = 24,
+#    onefile = TRUE)
 
-print(scores_pair +
-      theme(text = element_text(size = 12),
-            axis.text = element_text(size = 9)
-    )
-)
+#print(scores_pair +
+#      theme(text = element_text(size = 12),
+#            axis.text = element_text(size = 9)
+#    )
+#)
 
-dev.off()
+#dev.off()
 
-pdf(file = "~/DSCI445/project-5/code_plots.pdf",
-    width = 24,
-    height = 24,
-    onefile = TRUE)
+#pdf(file = "~/DSCI445/project-5/code_plots.pdf",
+#    width = 24,
+#    height = 24,
+#    onefile = TRUE)
 
-print(code_pair +
-      theme(text = element_text(size = 12),
-            axis.text = element_text(size = 9)
-    )
-)
+#print(code_pair +
+#      theme(text = element_text(size = 12),
+#            axis.text = element_text(size = 9)
+#    )
+#)
 
-dev.off()
+#dev.off()
 ```
 
 
@@ -169,6 +168,8 @@ anova_y10_p75 <- anova(model_y10_p75_reduced, model_y10_p75_full)
 
 ### Graphs
 
+# This section must stay in the order that it is in now as I changed the values of some of the variables after the graph. 
+
 model_list <- list(model_y1_p25_full,
                    model_y1_p50_full,
                    model_y1_p75_full,
@@ -197,6 +198,9 @@ exp_values <- map_dfr(model_list, function(model) {
 }, .id = "model")
 
 
+
+
+
 ggplot(exp_values,
        aes(x = model,
            y = adjusted_value,
@@ -208,6 +212,26 @@ ggplot(exp_values,
   theme_bw() +
   xlab("Models (1-3: Year 1,   4-6: Year 5,   7-9: Year 10)") +
   ylab("Expected Value")
+
+exp_values$model <- replace(exp_values$model, exp_values$model == 1, "Year 1")
+exp_values$model <- replace(exp_values$model, exp_values$model == 2, "Year 1")
+exp_values$model <- replace(exp_values$model, exp_values$model == 3, "Year 1")
+exp_values$model <- replace(exp_values$model, exp_values$model == 4, "Year 5")
+exp_values$model <- replace(exp_values$model, exp_values$model == 5, "Year 5")
+exp_values$model <- replace(exp_values$model, exp_values$model == 6, "Year 5")
+exp_values$model <- replace(exp_values$model, exp_values$model == 7, "Year 10")
+exp_values$model <- replace(exp_values$model, exp_values$model == 8, "Year 10")
+exp_values$model <- replace(exp_values$model, exp_values$model == 9, "Year 10")
+
+exp_values$model <- as.factor(exp_values$model)
+exp_values$level <- as.factor(exp_values$level)
+
+branch_paygrade_table <- exp_values %>%
+  group_by(level) %>%
+  summarise(`Averaged Percentiles` = mean(adjusted_value)) %>%
+  arrange(desc(`Averaged Percentiles`))
+
+branch_paygrade_table
 
 ```
 
