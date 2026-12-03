@@ -10,16 +10,13 @@ knitr::opts_chunk$set(echo = TRUE)
 ```
 
 ```{r}
+set.seed(445)
 library(GGally)
+library(ISLR)
+library(rsample)
+library(DataExplorer)
 ```
 
-
-FNISH BEFORE THE END OF THANKSGIVING BREAK
-
-Due Dates:
-Nov. 19th - Finish preliminary investigations
-Dec. 1st - Present models on data
-Dec. 3rd - Finalize slides/presentation
 
 ### Preliminary Research
 
@@ -61,5 +58,59 @@ dev.off()
 ```
 
 
-Can you accurately predict future wages based on someone's AFQT score? (aptitude when they enlist)
-Is there a difference in average earnings for the different branches, controlling for other variables?
+
+
+Does the branch of the military have a significant impact on future earnings and does that impact increase or decrease as time passes?
+
+```{r}
+
+### Data cleaning
+
+veo_paygrade <- read.csv("~/DSCI445/project-5/veo_paygrade.csv")
+
+paygrade_reduced <- veo_paygrade
+
+# Removes all observations that average across cohorts, branches, and pay grade (Removes 178 obs. 350 left)
+paygrade_reduced <- subset(paygrade_reduced, paygrade_reduced$svc != 0 & paygrade_reduced$cohort != 0 & paygrade_reduced$paygrade_level != "X")
+
+
+# Removes all status variables
+paygrade_reduced <- paygrade_reduced[, 1:20]
+
+
+# Transforms variables into factors when appropriate
+paygrade_reduced$svc <- as.factor(paygrade_reduced$svc)
+
+paygrade_reduced$cohort <- as.factor(paygrade_reduced$cohort)
+
+paygrade_reduced$paygrade <- as.factor(paygrade_reduced$paygrade)
+
+
+# Removes variables cohort_years and paygrade_level since all values are identical
+paygrade_reduced <- subset(paygrade_reduced, select = -c(cohort_years, paygrade_level))
+
+
+# Create separate data frames for each period of employment (1 year, 1 to 5 years, and 1 to 10 years), this is done both to look at the difference between each time period but also because the number of NA values increase as time progresses so I want to keep as much data as possible for as long as possible
+
+paygrade_reduced_y1 <- subset(paygrade_reduced, select = -c(y5_emp, y10_emp, y5_nonemp, y10_nonemp, y5_p25_earnings, y10_p25_earnings, y5_p50_earnings, y10_p50_earnings, y5_p75_earnings, y10_p75_earnings))
+
+paygrade_reduced_y5 <- subset(paygrade_reduced, select = -c(y10_emp, y10_nonemp, y10_p25_earnings,  y10_p50_earnings, y10_p75_earnings))
+
+paygrade_reduced_y10 <- paygrade_reduced
+
+
+# Remove all NA values
+
+paygrade_reduced_y1 <- na.exclude(paygrade_reduced_y1)     # Excludes 19 NA's, 331 obs. left
+paygrade_reduced_y5 <- na.exclude(paygrade_reduced_y5)     # Excludes 85 NA's, 265 obs. left
+paygrade_reduced_y10 <- na.exclude(paygrade_reduced_y10)   # Excludes 184 NA's, 166 obs. left
+
+```
+
+
+
+
+
+
+
+
