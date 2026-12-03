@@ -1,5 +1,53 @@
 ---
 title: "Alejandro_work"
-output: html_document
+author: "Alejandro Lopez"
+output: pdf_document
 ---
 
+# Veterans Employment Outcomes Analysis: Education
+
+> Main Question: What impact does the level of education at the time of enlistment have on post-service employment earnings?
+
+------------------------------------------------------------------------
+
+## Initial Setup:
+
+### Preface:
+
+- The United States Census Bureau created separate CSV files with defining characteristics. Each is compared against employment figures for honorably discharged veterans of each branch of the military. The tables are diverse in observation quantities and observation quality, so it is difficult to coalesce them all into a single data set. Because of this we chose to engage with the defining characteristics individually, and train our models with one defining characteristic as the predictor parameter of interest while working to improve the interpretation and prediction capacity of it's impact of the chosen response parameter.
+
+#### Parameters Used For Education As A Predictor To Post-Service Employment
+
+- Response Parameters:
+
+> Each response variable will have it's own models fit
+
+| Name | Description |
+|:-------------------------------|:--------------------------------------:|
+| y_1_earnings | Average earnings among Veterans of all earning percentiles in year 1 of post-service. |
+| y_5_earnings | Average earnings among Veterans of all earning percentiles in year 5 of post-service. |
+| y_10_earnings | Average earnings among Veterans of all earning percentiles in year 5 of post-service. |
+
+- Predictor Parameters:
+
+| Name | Description | Categories |
+|:------------------------|:------------------------------:|:-------------:|
+| svc | Categorical representation of the service branch served in | A:Army, C:Coast Guard, F:Air Force, M: Marine Corps, N: Navy |
+| cohort | Categorical representation of the year the cohort started serving in the US military | 2002 through 2020 |
+| cohort_years | Binary Categorical representation of if the cohort served for 4 or 20 years | 4 or 20 |
+| education | Categorical Code representing the level of education of the veteran group at enlistment | F1: General Educational Development (GED) Test, F2: High School Diploma, F3: Some College or Higher, UN: Unknown |
+| y1_emp | Count of employed veterans 1 year after serving |  |
+| y5_emp | Count of employed veterans 5 years after serving |  |
+| y10_emp | Count of employed veterans 10 years after serving |  |
+| y1_nonemp | Count of non-employed veterans after 1 year of service |  |
+| y5_nonemp | Count of non-employed veterans after 5 years of service |  |
+| y10_nonemp | Count of non-employed veterans after 10 years of service |  |
+
+------------------------------------------------------------------------
+
+```{r}
+
+veo_education_data <- read.csv("veo_edu.csv")
+View(veo_education_data)
+
+```
