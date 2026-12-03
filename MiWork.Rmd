@@ -3,11 +3,158 @@ title: "MiWork"
 output: html_document
 ---
 
-```{r}
-veteran_sex <- read.csv("veo_sex.csv")
-head(veteran_sex)
+```{r, message=FALSE}
+library(ISLR)
+library(tidyverse)
+library(tidymodels)
+set.seed(445)
 ```
+
+
+ This section will discuss What type of industries hire veterans the most?
+ 
+ a) Read and clean data about industry
 ```{r}
+#Read industry file
 veteran_industry <- read.csv("veo_industry.csv")
+
+#Count the number of missing value for relevant parameter
+paste("The number of missing value for response variable-industry is",
+sum(is.na(veteran_industry$industry)), ".")
+paste("The number of missing value for predictor-y1_emp is",
+sum(is.na(veteran_industry$y1_emp)), ".")
+paste("The number of missing value for predictor-y5_emp is",
+sum(is.na(veteran_industry$y5_emp)), ".")
+paste("The number of missing value for predictor-y10_emp is",
+sum(is.na(veteran_industry$y10_emp)), ".")
+
+#Remove first three rows
+veteran_industry <- veteran_industry %>% filter(!row_number() %in% c(1:3))
+#Remove first column
+veteran_industry <- veteran_industry %>% select(-svc)
+#Remove the rows when cohort = 0
+veteran_industry <- veteran_industry %>% filter(cohort!=0)
+
+#Remove missing value what is relevant to parameters
+veteran_industry <- veteran_industry %>% filter(!is.na(y1_emp) & 
+                                                !is.na(y5_emp) &
+                                                !is.na(y10_emp))
+
+#Remove rows what is relevant to ind_level = "A"
+veteran_industry <- veteran_industry %>% filter(ind_level != "A")
+
+#Output clean data
 head(veteran_industry)
 ```
+
+b) Change the specific number of industry to specific industry name.
+```{r}
+veteran_industry <- veteran_industry %>%
+                    mutate(industry=case_when(
+                      industry == "11" ~ "Agriculture, Forestry, Fishing and Hunting",
+                      industry == "21" ~ "Mining, Quarrying, and Oil and Gas Extraction",
+                      industry == "22" ~ "Utilities",
+                      industry == "23" ~ "Construction",
+                      industry == "31-33" ~ "Manufacturing",
+                      industry == "42" ~ "Wholesale Trade",
+                      industry == "44-45" ~ "Retail Trade",
+                      industry == "48-49" ~ "Transportation and Warehousing",
+                      industry == "51" ~ "Information",
+                      industry == "52" ~ "Finance and Insurance",
+                      industry == "53" ~ "Real Estate and Rental and Leasing",
+                      industry == "54" ~ "Professional, Scientific, and Technical Services",
+                      industry == "55" ~ "Management of Companies and Enterprises",
+                      industry == "56" ~ "Administrative and Support and Waste Management and Remediation Services",
+                      industry == "61" ~ "Educational Services",
+                      industry == "62" ~ "Health Care and Social Assistance",
+                      industry == "71" ~ "Arts, Entertainment, and Recreation",
+                      industry == "72" ~ "Accommodation and Food Services",
+                      industry == "81" ~ "Other Services (except Public Administration)",
+                      industry == "92" ~ "Public Administration",
+                      industry == "99" ~ "Federal Government",
+                      TRUE ~ industry
+                    ))
+head(veteran_industry)
+```
+c) Check what type of industries hire veterans the most.
+```{r}
+industry_hire_count <- veteran_industry %>%
+                      group_by(industry) %>%
+                      summarise(NumVeteranHired=sum(y1_emp, 
+                                                    y5_emp,
+                                                    y10_emp))
+industry_hire_count
+industry_hire_most <- industry_hire_count %>%
+                      slice_max(NumVeteranHired)
+paste("The type of industry hired veteran most is", industry_hire_most$industry)
+```
+d) Split clean and accurate data set into training(70%) and testing(30%) data.
+```{r}
+ver_split <- initial_split(veteran_industry, prop=0.7)
+ver_train <- training(ver_split)
+head(ver_train)
+ver_test <- testing(ver_split)
+head(ver_test)
+```
+
+e) Multiple Logistic Regression
+```{r}
+library(nnet)
+library(caret)
+ver_train$industry <- factor(ver_train$industry)
+ver_test$industry <- factor(ver_test$industry)
+logistic_ver <- multinom(industry~y1_emp+y5_emp+y10_emp,
+                         data=ver_train)
+ver_train_pred <- predict(logistic_ver, newdata=ver_train, type="class")
+ver_test_pred <- predict(logistic_ver, newdata=ver_test, type="class")
+
+# Confusion Confusion Matrix
+ver_train_con_matrix <- confusionMatrix(ver_train_pred, ver_train$industry)
+ver_test_con_matrix <- confusionMatrix(ver_test_pred, ver_test$industry)
+
+# Compute accuracy and error rate
+ver_train_accuracy <- mean(ver_train_pred==ver_train$industry)*100
+ver_test_accuracy <- mean(ver_test_pred==ver_test$industry)*100
+ver_test_error <- (1-ver_test_accuracy/100)*100
+
+#Display accuracy and error rate
+cat(sprintf("The trianing accuracy is %.2f%% in multiple logistic regression.\n",ver_train_accuracy))
+cat(sprintf("The testing accuracy is %.2f%% in multiple logistic regression.\n",ver_test_accuracy))
+cat(sprintf("The testing error rate is %.2f%% in multiple logistic regression.\n",ver_test_error))
+
+# Display Confusion Matrix
+paste("Multiple Logistic Regression Training Confusion Matrix")
+print(ver_train_con_matrix$table)
+print(ver_train_con_matrix$table)
+```
+
+f) LDA
+```{r}
+library(MASS)
+ver_lda <- lda(industry~y1_emp+y5_emp+y10_emp,
+                         data=ver_train)
+ver_train_lda_pred <- predict(ver_lda, newdata=ver_train)
+ver_test_lda_pred <- predict(ver_lda, newdata=ver_test)
+
+# Confusion Confusion Matrix
+ver_train_lda_conmatrix <- confusionMatrix(ver_train_lda_pred, 
+                                           ver_train$industry)
+ver_test_lda_conmatrix <- confusionMatrix(ver_test_lda_pred, 
+                                          ver_test$industry)
+
+# Compute accuracy and error rate
+ver_train_lda_accuracy <- mean(ver_train_lda_pred==ver_train$industry)*100
+ver_test_lda_accuracy <- mean(ver_test_lda_pred==ver_test$industry)*100
+ver_test_lda_error <- (1-ver_test_lda_accuracy/100)*100
+
+#Display accuracy and error rate
+cat(sprintf("The trianing accuracy is %.2f%% in multiple logistic regression.\n",ver_train_lda_accuracy))
+cat(sprintf("The testing accuracy is %.2f%% in multiple logistic regression.\n",ver_test_lda_accuracy))
+cat(sprintf("The testing error rate is %.2f%% in multiple logistic regression.\n",ver_test_lda_error))
+
+#Display Confusion Matrix
+paste("Multiple Logistic Regression Training Confusion Matrix")
+print(ver_train_lda_conmatrix$table)
+print(ver_train_lda_conmatrix$table)
+```
+
