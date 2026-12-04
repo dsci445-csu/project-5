@@ -23,7 +23,7 @@ output: pdf_document
 > Each response variable will have it's own models fit
 
 | Name | Description |
-|:-------------------------------|:--------------------------------------:|
+|:-----------------------------------|:----------------------------------:|
 | y_1_earnings | Average earnings among Veterans of all earning percentiles in year 1 of post-service. |
 | y_5_earnings | Average earnings among Veterans of all earning percentiles in year 5 of post-service. |
 | y_10_earnings | Average earnings among Veterans of all earning percentiles in year 5 of post-service. |
@@ -31,7 +31,7 @@ output: pdf_document
 - Predictor Parameters:
 
 | Name | Description | Categories |
-|:-----------------------|:----------------------------:|:----------------:|
+|:-----------------------|:----------------------:|:----------------------:|
 | svc | Categorical representation of the service branch served in | A:Army, C:Coast Guard, F:Air Force, M: Marine Corps, N: Navy |
 | cohort | Categorical representation of the year the cohort started serving in the US military | 2002 through 2020 |
 | cohort_years | Binary Categorical representation of if the cohort served for 4 or 20 years | 4 or 20 |
@@ -158,3 +158,24 @@ veo_education_data_year_10$cohort <- as.factor(veo_education_data_year_10$cohort
 veo_education_data_year_10$cohort_years <- as.factor(veo_education_data_year_10$cohort_years)
 
 ```
+> 7. Training and Testing Split
+
+```{r}
+
+initial_split_year_1 <- initial_split(veo_education_data_year_1, prop = .8)
+
+year1_training <- training(initial_split_year_1)
+year1_test <-testing(initial_split_year_1)
+
+initial_split_year_5 <- initial_split(veo_education_data_year_5, prop = .8)
+
+year5_training <- training(initial_split_year_5)
+year5_test <-testing(initial_split_year_5)
+
+initial_split_year_10 <- initial_split(veo_education_data_year_10, prop = .8)
+
+year10_training <- training(initial_split_year_10)
+year10_test <-testing(initial_split_year_10)
+
+```
+## Parameter Plotting and Vizualization

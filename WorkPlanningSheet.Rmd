@@ -51,7 +51,7 @@ Earnings and employment columns are split by years since service, so we need to 
 
 ### 4. Split the data
 
-- [ ] Split into **training / testing sets at 70 / 30**
+- [ ] Split into **training / testing sets at 80 / 20**
 
 ### 5. Explore
 
