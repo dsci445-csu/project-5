@@ -239,7 +239,7 @@ earnings_v_education_year_10
 
 > For each model we will utilize a 80/20  split. From which 10-fold cross validation will be utlized on the training data. We will then compare the RMSE of all the models against the testing sets. These RMSE values will be utilized in the final section to compare the accuracy of the models
 
-> I'd like to start with a random forest Tree model, as I believe it can help vizualize the associational strenght of the parameters before tailoring other models later on.
+> I'd like to start with a random forest Tree model, as I believe it can help vizualize the associational strenght of the parameters before tailoring other models later on. Although I will still extract the RMSE, I will not be utilizing 10-fold validation on this model type, as this model will mostly be utilized to check the preliminary strenght of the predictor parameters.
 
 ```{r}
 
@@ -255,5 +255,14 @@ random_forest_on_year_1 <- random_forest_spec |>
 random_forest_on_year_1 |> 
   extract_fit_engine() |> 
   vip()
+
+year1_test <- year1_test |> 
+  drop_na()
+
+year_1_rf_RMSE <- random_forest_on_year_1 |> 
+  augment(new_data = year1_test) |> 
+  metrics(truth = y1_earnings, estimate = .pred)
+
+year_1_rf_RMSE
   
 ```
