@@ -220,3 +220,40 @@ earnings_v_education_year_10 <- veo_education_data_year_10 |>
 
 earnings_v_education_year_10
 ```
+
+## Data Considerations
+
+> 1. What is the response variable? The response variables will be the earnings charachteristics for year 1, year 5 and year 10. Each response will have it's model fit individually
+
+> 2. Do we need regression or classification? Since our response variables are quantitative, we will be using regression models for this analysis
+
+> 3. Is the question ammenable to the parameters in this dataset? Although it would help to be able to use all of the joint parameters of all of the datasets compiled by the US Census, the education CSV file we are using as our dataset should be able to help us in analyzing some aspects of the veterans education's levels impact on post-service earnings.
+
+> 4. What nuances in how the parameters were gathered are important to consider? In my mind, the biggest consideration in interpretation to consider with this dataset, is that each observation is actually an aggregation from Veteran's who fit all of the charachteristics. This means that we will not be able make predictions on an individual basis i.e for a individual veteran. But we should be able to capture and analyze the larger trends.
+
+> 5. Based on how the data was collected, how do we need to adjust the interpretive statements we make from our models? As mentioned in the previous answer, we need to address our results as general accumulations not reflecting any individual veteran. Additionally, the whole analysis is an exploratory statistical analysis. This means that we cannot make any arguments about causation, or definitevely argue on the strenght of associations. 
+
+## Model Exploration and Fitting
+
+> Next let's start considering which models can help us both interpret and predict our earnings categories! 
+
+> For each model we will utilize a 80/20  split. From which 10-fold cross validation will be utlized on the training data. We will then compare the RMSE of all the models against the testing sets. These RMSE values will be utilized in the final section to compare the accuracy of the models
+
+> I'd like to start with a random forest Tree model, as I believe it can help vizualize the associational strenght of the parameters before tailoring other models later on.
+
+```{r}
+
+library(vip)
+
+random_forest_spec <- rand_forest(mtry = sqrt(.cols())) |> 
+  set_engine("randomForest", importance = TRUE) |> 
+  set_mode("regression")
+
+random_forest_on_year_1 <- random_forest_spec |> 
+  fit(y1_earnings ~ ., data = year1_training)
+
+random_forest_on_year_1 |> 
+  extract_fit_engine() |> 
+  vip()
+  
+```
