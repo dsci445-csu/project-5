@@ -89,7 +89,6 @@ We need to look at each question separately and determine whether our dataset al
 =======
 | **Mi** | 1\. What type of industries hire veterans the most? Has this changed over the years or has it been constant?<br>2. Is there a difference in the expected average earnings for veterans of different sex? |
 | **Alejandro** | 1\. What impact does the level of education at the time of enlistment have on post-service employment earnings? |
->>>>>>> 6b667e341bd8c81520ba045482f231521b0b6e5d
 
 ------------------------------------------------------------------------
 
