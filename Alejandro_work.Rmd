@@ -178,4 +178,45 @@ year10_training <- training(initial_split_year_10)
 year10_test <-testing(initial_split_year_10)
 
 ```
-## Parameter Plotting and Vizualization
+## Parameter Plotting and Visualization
+
+> Let's check how some of the categories line up with the education and earnings parameters.
+
+```{r}
+
+library(GGally)
+
+
+ggpairs(year1_training, columns = c("education", "y1_earnings"))
+
+ggpairs(year1_training, columns = c("y1_earnings", "svc"))
+
+ggpairs(year1_training, columns = c("y1_earnings", "y1_emp"))
+
+```
+
+> Since we are mainly looking to learn about the association between earnings and education level in this section, I'd like to expand on the bar plots for those two parameters before starting to fit models.
+
+```{r}
+
+earnings_v_education_year_1 <- veo_education_data_year_1 |> 
+  filter(is.finite(y1_earnings)) |> 
+  ggplot() + 
+  geom_boxplot(mapping = aes(x= education, y = y1_earnings, color = education))
+
+earnings_v_education_year_1
+
+earnings_v_education_year_5 <- veo_education_data_year_5 |> 
+  filter(is.finite(y5_earnings)) |> 
+  ggplot() + 
+  geom_boxplot(mapping = aes(x= education, y = y5_earnings, color = education))
+
+earnings_v_education_year_5
+
+earnings_v_education_year_10 <- veo_education_data_year_10 |> 
+  filter(is.finite(y10_earnings)) |> 
+  ggplot() + 
+  geom_boxplot(mapping = aes(x= education, y = y10_earnings, color = education))
+
+earnings_v_education_year_10
+```
