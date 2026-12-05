@@ -13,6 +13,160 @@ knitr::opts_chunk$set(echo = TRUE)
 
 Alejandro:
 
+# Veterans Employment Outcomes Analysis: Education
+
+> Main Question: What impact does the level of education at the time of enlistment have on post-service employment earnings?
+
+------------------------------------------------------------------------
+
+## Initial Setup:
+
+### Preface:
+
+- The United States Census Bureau created separate CSV files with defining characteristics. Each is compared against employment figures for honorably discharged veterans of each branch of the military. The tables are diverse in observation quantities and observation quality, so it is difficult to coalesce them all into a single data set. Because of this we chose to engage with the defining characteristics individually, and train our models with one defining characteristic as the predictor parameter of interest while working to improve the interpretation and prediction capacity of it's impact on the chosen response parameter.
+
+### Parameters Used For Education As A Predictor To Post-Service Employment
+
+- Response Parameters:
+
+> Each response variable will have it's own models fit
+
+| Name | Description |
+|:-----------------------------------|:----------------------------------:|
+| y_1_earnings | Average earnings among Veterans of all earning percentiles in year 1 of post-service. |
+| y_5_earnings | Average earnings among Veterans of all earning percentiles in year 5 of post-service. |
+| y_10_earnings | Average earnings among Veterans of all earning percentiles in year 5 of post-service. |
+
+- Predictor Parameters:
+
+| Name | Description | Categories |
+|:-----------------------|:----------------------:|:----------------------:|
+| svc | Categorical representation of the service branch served in | A:Army, C:Coast Guard, F:Air Force, M: Marine Corps, N: Navy |
+| cohort | Categorical representation of the year the cohort started serving in the US military | 2002 through 2020 |
+| cohort_years | Binary Categorical representation of if the cohort served for 4 or 20 years | 4 or 20 |
+| education | Categorical Code representing the level of education of the veteran group at enlistment | F1: General Educational Development (GED) Test, F2: High School Diploma, F3: Some College or Higher, UN: Unknown |
+| y1_emp | Count of employed veterans 1 year after serving |  |
+| y5_emp | Count of employed veterans 5 years after serving |  |
+| y10_emp | Count of employed veterans 10 years after serving |  |
+| y1_nonemp | Count of non-employed veterans after 1 year of service |  |
+| y5_nonemp | Count of non-employed veterans after 5 years of service |  |
+| y10_nonemp | Count of non-employed veterans after 10 years of service |  |
+
+------------------------------------------------------------------------
+
+### Data Cleaning And Data-frame Setup
+
+> Package Installation and Seed Selection
+
+```{r, include=F, echo=FALSE}
+
+set.seed(445)
+library(tidyverse) 
+library(knitr)
+library(tidymodels)
+library(pls)
+library(leaps)
+library(scales)
+library(dplyr)
+library(tidyr)
+library(discrim)
+library(readxl)
+library(rpart.plot)
+
+```
+
+> In order to properly fit models to the data, several data cleaning and editing steps have to be taken.
+
+> 1.  All of the status_y columns should be removed as they only reflect a binary representation of wether data is available for that particular observation in it's respective column designation.
+
+```{r}
+
+veo_education_data <- read.csv("veo_edu.csv")
+
+veo_education_data <- veo_education_data[1:19]
+
+```
+
+> 2.  To get the average income of all income brackets, the earnings brackets have to be added and then divided by the amount of categories for each year.
+
+```{r}
+
+veo_education_data$y1_earnings <- (veo_education_data$y1_p25_earnings + veo_education_data$y1_p50_earnings + veo_education_data$y1_p75_earnings) / 3
+
+veo_education_data$y5_earnings <- (veo_education_data$y5_p25_earnings + veo_education_data$y5_p50_earnings + veo_education_data$y5_p75_earnings) / 3
+
+veo_education_data$y10_earnings <- (veo_education_data$y10_p25_earnings + veo_education_data$y10_p50_earnings + veo_education_data$y10_p75_earnings) / 3
+```
+
+> 3.  We can now drop the columns which represent the percentile earnings
+
+```{r}
+
+veo_education_data <- veo_education_data |> 
+  select(-c(y1_p25_earnings, y1_p50_earnings, y1_p75_earnings, y5_p25_earnings, y5_p50_earnings, y5_p75_earnings, y10_p25_earnings, y10_p25_earnings, y10_p50_earnings, y10_p75_earnings))
+
+```
+
+> 4.  Next we need to remove the observations with "0"or "F0", as the value for categorical parameters. As these observations are defined as an aggregation of all categories. They are not distinct or unique.
+
+```{r}
+
+veo_education_data <- veo_education_data |> 
+  filter(svc != "0") |> 
+  filter(cohort != 0) |> 
+  filter(education != "F0")
+
+```
+
+- This filtering dropped the total observations down to 200 from 330
+
+> 5.  We could look to drop the NA values but one aspect we noticed is that as the years increase from time after service, the amount of NA values increases significantly. If we drop the NA values now, it will reduce our total observation count substantially down to 52. Because of this, I belive that removing the y_10_nonemp predictor from our model fitting will serve to keep the observation count higher. Continuing on this though process, when we are analyzing for the year 1 earnings, year 5 and year 10 columns should be dropped. And when analyzing for year 5 earnings, the year 10 columns should be dropped. The thought process here is that future employment data should not be a predictor for past earnings.
+
+```{r}
+
+# We will let the model fitting process drop Na values automatically
+
+# veo_education_data <- veo_education_data |> 
+#   drop_na()
+
+veo_education_data_year_1 <- veo_education_data |> 
+  select(-c(y5_emp, y10_emp, y5_nonemp, y10_nonemp, y5_earnings, y10_earnings))
+
+veo_education_data_year_5 <- veo_education_data |> 
+  select(-c(y10_emp, y10_nonemp, y10_earnings))
+
+veo_education_data_year_10 <- veo_education_data
+
+```
+
+- Removing all NA values reduces total remaining observations to 52.
+
+> 6.  Next we factorize the categorical columns
+
+```{r}
+
+veo_education_data_year_1 <- veo_education_data_year_1 |>
+  mutate(across(where(is.character), as.factor))
+         
+veo_education_data_year_1$cohort <- as.factor(veo_education_data_year_1$cohort)
+
+veo_education_data_year_1$cohort_years <- as.factor(veo_education_data_year_1$cohort_years)
+
+veo_education_data_year_5 <- veo_education_data_year_5 |>
+  mutate(across(where(is.character), as.factor))
+         
+veo_education_data_year_5$cohort <- as.factor(veo_education_data_year_5$cohort)
+
+veo_education_data_year_5$cohort_years <- as.factor(veo_education_data_year_5$cohort_years)
+
+veo_education_data_year_10 <- veo_education_data_year_10 |>
+  mutate(across(where(is.character), as.factor))
+         
+veo_education_data_year_10$cohort <- as.factor(veo_education_data_year_10$cohort)
+
+veo_education_data_year_10$cohort_years <- as.factor(veo_education_data_year_10$cohort_years)
+
+```
 
 
 Lucas:
@@ -26,3 +180,4 @@ Mi:
 
 
 Roman:
+
