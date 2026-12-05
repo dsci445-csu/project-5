@@ -35,16 +35,20 @@ y5_p50_earnings, y10_p50_earnings,y1_p75_earnings, y5_p75_earnings,y10_p75_earni
 )
 
 # The paygrades have the bins of E1-E9, E7-E9, E1-E5, and E6-E9. These can all be filtered out so that we can get drill down further.
-
 Paygrade_reduced <- Paygrade_reduced %>% filter(!paygrade %in% c("E1-E9", "E7-E9", "E1-E5","E6-E9"))
 
+# Turned the paygrade into a factor for the plots.
 Paygrade_reduced$paygrade <- as.factor(Paygrade_reduced$paygrade)
 
 # Seperate the data into groups by year: 
+Paygrade_reduced_y1 <- Paygrade_reduced %>% select(paygrade, y1_emp, y1_nonemp, y1_p25_earnings, y1_p50_earnings, y1_p75_earnings)
+Paygrade_reduced_y5 <- Paygrade_reduced %>% select(paygrade, y5_emp, y5_nonemp, y5_p25_earnings, y5_p50_earnings, y5_p75_earnings)
+Paygrade_reduced_y10 <- Paygrade_reduced %>% select(paygrade, y10_emp, y10_nonemp, y10_p25_earnings, y10_p50_earnings, y10_p75_earnings)
 
-Paygrade_reduced_y1 <- Paygrade_reduced %>% select(paygrade, y1_emp, y1_nonemp, y1_)
-Paygrade_reduced_y5 <- Paygrade_reduced %>% select()
-Paygrade_reduced_y10 <- Paygrade_reduced %>% select()
+#Drop all of the NA values:
+Paygrade_reduced_y1 <- na.omit(Paygrade_reduced_y1) # 376 observations
+Paygrade_reduced_y5 <- na.omit(Paygrade_reduced_y5) # 308 observations
+Paygrade_reduced_y10 <- na.omit(Paygrade_reduced_y10) # 206 observations
 
 ```
 
@@ -53,23 +57,53 @@ Paygrade_reduced_y10 <- Paygrade_reduced %>% select()
 Does the rank achieved during military service impact post military earnings? 
 
 ```{r}
-
-
-
-```
-
-```{r}
 #plots
 
+library(ggplot2)
 
+y1_plot <- Paygrade_reduced_y1 %>%
+  pivot_longer(
+    cols = c(y1_emp, y1_nonemp, y1_p25_earnings, y1_p50_earnings, y1_p75_earnings),
+    names_to = "variable",
+    values_to = "value"
+  )
 
+y1_plot <- ggplot(y1_plot, aes(x = paygrade, y = value, color = variable, group = variable)) +
+  geom_line() +
+  geom_point()
+
+y5_plot <- Paygrade_reduced_y5 %>%
+  pivot_longer(
+    cols = c(y5_emp, y5_nonemp, y5_p25_earnings, y5_p50_earnings, y5_p75_earnings),
+    names_to = "variable",
+    values_to = "value"
+  )
+
+y5_plot <- ggplot(y5_plot, aes(x = paygrade, y = value, color = variable, group = variable)) +
+  geom_line() +
+  geom_point()
+
+y10_plot <- Paygrade_reduced_y10 %>%
+  pivot_longer(
+    cols = c(y10_emp, y10_nonemp, y10_p25_earnings, y10_p50_earnings, y10_p75_earnings),
+    names_to = "variable",
+    values_to = "value"
+  )
+
+y10_plot <- ggplot(y10_plot, aes(x = paygrade, y = value, color = variable, group = variable)) +
+  geom_line() +
+  geom_point()
+
+y1_plot
+y5_plot
+y10_plot
 
 ```
 
 
 
 ```{r}
-#
+# Going to run lasso regression on the data that is left because it will be a regression model that is easier to interpret. 
 
 
 
