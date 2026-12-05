@@ -83,7 +83,6 @@ We need to look at each question separately and determine whether our dataset al
 |------------------------------------|------------------------------------|
 | **Roman** | 1\. Can you accurately predict future wages based on someone's AFQT score (aptitude when they enlist)?<br>2. Is there a difference in average earnings for the different branches, controlling for other variables? |
 | **Lucas** | 1\. Does the rank achieved during military service impact post-military service earnings?<br>2. Can we make accurate predictions of whether a veteran will have employment 1, 2, 5, and 10 years after service based on characteristics in the data? |
-
 | **Mi** | 1\.Which industry most veterans with certain characteristics are likely to work in by one-year emploment by prediction?|
 
 | **Alejandro** | 1\. What impact does the level of education at the time of enlistment have on post-service employment earnings? |
