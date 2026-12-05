@@ -163,17 +163,21 @@ veo_education_data_year_10$cohort_years <- as.factor(veo_education_data_year_10$
 
 ```{r}
 
-initial_split_year_1 <- initial_split(veo_education_data_year_1, prop = .8)
+initial_split_year_1 <- veo_education_data_year_1 |> 
+  drop_na() |> 
+  initial_split(prop = .8)
 
 year1_training <- training(initial_split_year_1)
 year1_test <-testing(initial_split_year_1)
 
-initial_split_year_5 <- initial_split(veo_education_data_year_5, prop = .8)
+initial_split_year_5 <- veo_education_data_year_5 |> 
+  drop_na() |> initial_split(prop = .8)
 
 year5_training <- training(initial_split_year_5)
 year5_test <-testing(initial_split_year_5)
 
-initial_split_year_10 <- initial_split(veo_education_data_year_10, prop = .8)
+initial_split_year_10 <- veo_education_data_year_10 |> drop_na() |> 
+  initial_split(prop = .8)
 
 year10_training <- training(initial_split_year_10)
 year10_test <-testing(initial_split_year_10)
@@ -258,13 +262,98 @@ random_forest_on_year_1 |>
   extract_fit_engine() |> 
   vip()
 
-year1_test <- year1_test |> 
-  drop_na()
-
 year_1_rf_RMSE <- random_forest_on_year_1 |> 
   augment(new_data = year1_test) |> 
   metrics(truth = y1_earnings, estimate = .pred)
 
 year_1_rf_RMSE
   
+```
+
+For the first year earnings we see that education seems to have more than twice the importance of every other factor based on the random forest modeling. The RMSE of this model is at \$5398.92 dollars which is not a bad start.
+
+Next I'll fit the same model for the 5 year and 10 year earnings.
+
+> Year 5 Earnings RF:
+
+```{r}
+
+random_forest_on_year_5 <- random_forest_spec |> 
+  fit(y5_earnings ~ ., data = year5_training)
+
+random_forest_on_year_5 |> 
+  extract_fit_engine() |> 
+  vip()
+
+year_5_rf_RMSE <- random_forest_on_year_5 |> 
+  augment(new_data = year5_test) |> 
+  metrics(truth = y5_earnings, estimate = .pred)
+
+year_5_rf_RMSE
+
+```
+
+> Year 10 Earnings RF:
+
+```{r}
+
+random_forest_on_year_10 <- random_forest_spec |> 
+  fit(y10_earnings ~ ., data = year10_training)
+
+random_forest_on_year_10 |> 
+  extract_fit_engine() |> 
+  vip()
+
+year_10_rf_RMSE <- random_forest_on_year_10 |> 
+  augment(new_data = year10_test) |> 
+  metrics(truth = y10_earnings, estimate = .pred)
+
+year_10_rf_RMSE
+
+```
+
+> For the models with Y5 and Y10 earnings as the outcome parameters, the highest importance parameters become the y1_earnings and y5_earnings respectively. This makes sense as a common saying is that "the best indicator of future income is past income". The RMSE's improved drastically as well, with the Year 5 earnings model at \$4565.08 and the Year 10 model at \$2525.69. The earnings parameters definitely have a high correlation with current earnings, so as we progress, finding ways to account for that in the future models will be important.
+
+> For the next section I want to start with the simplest models possible and build from there to determine which parameters will lead to the best predictions. I want to iteratively improve the parameters utilized in a model, and check for linear relationships first, then check for the possibility of higher order term parameters.
+
+> Let's check on the simplest model that can be fit to answer the main question "What impact does the level of education at the time of enlistment have on post-service employment earnings?"
+
+> SLR Earnings by Education Level:
+
+> 10-fold CV Setup:
+
+```{r}
+
+k = 10
+
+ten_folds_year1 <- vfold_cv(year1_training, v = k)
+
+ten_folds_year5 <- vfold_cv(year5_training, v = k)
+
+ten_folds_year10 <- vfold_cv(year10_training, v = k)
+
+```
+
+```{r}
+
+slr_earnings_spec <- linear_reg() |> 
+  set_mode("regression") |>
+  set_engine("lm")
+  
+slr_y1_recipe <- recipe(y1_earnings ~ education, data = veo_education_data_year_1)
+  
+slr_y1_workflow <- workflow() |> 
+  add_model(slr_earnings_spec) |> 
+  add_recipe(slr_y1_recipe) 
+
+k_fold_results_slr <- slr_y1_workflow |> 
+  fit_resamples(resamples = ten_folds_year1) 
+
+collect_metrics(k_fold_results_slr) |> 
+  kable()
+
+final_fit_slr <- last_fit(slr_y1_workflow, split = initial_split_year_1)
+
+collect_metrics(final_fit_slr)
+
 ```

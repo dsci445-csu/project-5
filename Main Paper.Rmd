@@ -9,6 +9,8 @@ output: pdf_document
 knitr::opts_chunk$set(echo = TRUE)
 ```
 
+> NOTE: All descriptions applying to models and corresponding analysis to be completed before the presentaiton. Post presentation optimizing, editing and paper/model improvements will continue to be worked on till final submission due date.
+
 Alejandro:
 
 
