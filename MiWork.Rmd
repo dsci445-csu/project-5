@@ -1,51 +1,80 @@
 ---
 title: "MiWork"
-output: html_document
+author: "Mi Zheng"
+output: pdf_document
 ---
 
 ```{r, message=FALSE}
 library(ISLR)
 library(tidyverse)
 library(tidymodels)
+library(rsample)
+library(caret)
+library(dplyr)
+library(tidyr)
+library(e1071)
 set.seed(445)
 ```
 
+# Veterans Employment Outcomes Analysis: Industry
 
- This section will discuss What type of industries hire veterans the most?
- 
- a) Read and clean data about industry
+> Main Question: Which industry most veterans with certain characteristics are likely to work in by one-year emploment by prediction?
+
+> Before prediction: before predicting the main question by training data and testing data through several models, explore which type of industry hire veteran the most directly without prediction first, this result can be used to compare the prediction one.
+----------------------------------------------------------------------
+
+## Parameter used for this question
+
+- Response Parameter:
+
+| Name | Description |
+|:-------------------------------|:--------------------------------------:|
+| industry | Industries in which veterans work post-service|
+
+- Predictor Parameters:
+
+| Name | Description | Categories |
+|:-----------------------|:----------------------------:|:----------------:|
+| svc | Categorical representation of the service branch served in | A:Army, C:Coast Guard, F:Air Force, M: Marine Corps, N: Navy |
+| y1_emp | Count of employed veterans in year 1 | |
+| y1_p50_earnings | Earnings 50th Percentile in year 1 post-service| |
+
+
+## Explore which type of industry hire veteran the most
+
+a) Read and clean industry data
 ```{r}
-#Read industry file
 veteran_industry <- read.csv("veo_industry.csv")
 
 #Count the number of missing value for relevant parameter
 paste("The number of missing value for response variable-industry is",
 sum(is.na(veteran_industry$industry)), ".")
-paste("The number of missing value for predictor-y1_emp is",
+paste("The number of missing value for response variable-y1_emp is",
 sum(is.na(veteran_industry$y1_emp)), ".")
-paste("The number of missing value for predictor-y5_emp is",
-sum(is.na(veteran_industry$y5_emp)), ".")
-paste("The number of missing value for predictor-y10_emp is",
-sum(is.na(veteran_industry$y10_emp)), ".")
+paste("The number of missing value for predictor-svc is",
+sum(is.na(veteran_industry$svc)), ".")
+paste("The number of missing value for predictor-y1_p50_earning is",
+sum(is.na(veteran_industry$y1_p50_earnings)), ".")
+paste("The number of missing value for predictor-cohort_years is",
+sum(is.na(veteran_industry$cohort_years)), ".")
 
-#Remove first three rows
-veteran_industry <- veteran_industry %>% filter(!row_number() %in% c(1:3))
-#Remove first column
-veteran_industry <- veteran_industry %>% select(-svc)
+
 #Remove the rows when cohort = 0
 veteran_industry <- veteran_industry %>% filter(cohort!=0)
 
 #Remove missing value what is relevant to parameters
-veteran_industry <- veteran_industry %>% filter(!is.na(y1_emp) & 
-                                                !is.na(y5_emp) &
-                                                !is.na(y10_emp))
+veteran_industry <- veteran_industry %>% filter(!is.na(y1_emp) &
+                                                 !is.na(y1_p50_earnings))
 
 #Remove rows what is relevant to ind_level = "A"
 veteran_industry <- veteran_industry %>% filter(ind_level != "A")
+#Remove rows what is relevant to svc = 0
+veteran_industry <- veteran_industry %>% filter(svc != "0")
 
 #Output clean data
 head(veteran_industry)
 ```
+Because the variable y10_emp has a lot of missing data, I am not going to use it.
 
 b) Change the specific number of industry to specific industry name.
 ```{r}
@@ -76,85 +105,221 @@ veteran_industry <- veteran_industry %>%
                     ))
 head(veteran_industry)
 ```
-c) Check what type of industries hire veterans the most.
+
+c) Check what type of industries hire veterans the most group by industry with compute the number of veteran worked for 1 year.
 ```{r}
 industry_hire_count <- veteran_industry %>%
                       group_by(industry) %>%
-                      summarise(NumVeteranHired=sum(y1_emp, 
-                                                    y5_emp,
-                                                    y10_emp))
+                      summarise(NumVeteranHired=sum(y1_emp))
 industry_hire_count
 industry_hire_most <- industry_hire_count %>%
                       slice_max(NumVeteranHired)
 paste("The type of industry hired veteran most is", industry_hire_most$industry)
 ```
-d) Split clean and accurate data set into training(70%) and testing(30%) data.
+
+> We now know that the professional, scientific, and technical Services" is the biggest employer of Veterans post service when they worked for employer for one year group by industry. But a good exploration of this data set would be to see if we can accurately predict which industry most veterans with certain charachteristics are likely to work in by one-year emploment. So below we will be reviewing several models to find out how closely we can predict industry based on the industry dataset, and compare the models against each other with testing error. Each of the model will have 10-fold CV applied to reduce variance. 
+
+
+## Prediction for main question
+
+a) Split clean and accurate data set into training(70%) and testing(30%) data.
 ```{r}
-ver_split <- initial_split(veteran_industry, prop=0.7)
+#Inspect raw values before any factor/make.names conversion
+table(veteran_industry$industry, useNA = "ifany")
+
+#Convert to factor 
+ind_fac <- as.factor(veteran_industry$industry)
+orig_levels <- levels(ind_fac)
+clean_levels <- make.names(orig_levels, unique = TRUE)
+
+industry_lookup <- data.frame(
+  clean_name = clean_levels,
+  original_name = orig_levels,
+  stringsAsFactors = FALSE
+)
+
+#levels 
+levels(ind_fac) <- clean_levels
+veteran_industry$industry <- ind_fac
+
+#Split data
+ver_split <- initial_split(veteran_industry, prop=0.7, strata = industry)
 ver_train <- training(ver_split)
 head(ver_train)
 ver_test <- testing(ver_split)
 head(ver_test)
 ```
 
-e) Multiple Logistic Regression
+b) Random Forests model
 ```{r}
-library(nnet)
-library(caret)
-ver_train$industry <- factor(ver_train$industry)
-ver_test$industry <- factor(ver_test$industry)
-logistic_ver <- multinom(industry~y1_emp+y5_emp+y10_emp,
-                         data=ver_train)
-ver_train_pred <- predict(logistic_ver, newdata=ver_train, type="class")
-ver_test_pred <- predict(logistic_ver, newdata=ver_test, type="class")
+num_fold_cv <- trainControl(method="cv", number=10,
+                            classProbs=TRUE, allowParallel = TRUE)
+set.seed(445)
+ver_ranfor <- train(
+           industry~svc+y1_p50_earnings+y1_emp,
+           data=ver_train,
+           method="ranger",
+           importance="impurity",
+           trControl=num_fold_cv,
+           tuneLength=5
+           )
+
+ver_test_prob <- predict(ver_ranfor, newdata=ver_test, type="prob")
+ver_test_rf_pred <- predict(ver_ranfor, newdata=ver_test, type="raw")
 
 # Confusion Confusion Matrix
-ver_train_con_matrix <- confusionMatrix(ver_train_pred, ver_train$industry)
-ver_test_con_matrix <- confusionMatrix(ver_test_pred, ver_test$industry)
+
+ver_test_rf_conmatrix <- confusionMatrix(ver_test_rf_pred, 
+                                          ver_test$industry)
 
 # Compute accuracy and error rate
-ver_train_accuracy <- mean(ver_train_pred==ver_train$industry)*100
-ver_test_accuracy <- mean(ver_test_pred==ver_test$industry)*100
-ver_test_error <- (1-ver_test_accuracy/100)*100
+ver_test_rf_accuracy <- mean(ver_test_rf_pred==ver_test$industry)*100
+ver_test_rf_error <- (1-ver_test_rf_accuracy/100)*100
 
 #Display accuracy and error rate
-cat(sprintf("The trianing accuracy is %.2f%% in multiple logistic regression.\n",ver_train_accuracy))
-cat(sprintf("The testing accuracy is %.2f%% in multiple logistic regression.\n",ver_test_accuracy))
-cat(sprintf("The testing error rate is %.2f%% in multiple logistic regression.\n",ver_test_error))
+cat(sprintf("The 10-fold cv accuracy is %.2f%% in random forests model.\n",max(ver_ranfor$results$Accuracy)*100))
+cat(sprintf("The testing accuracy is %.2f%% in random forests model.\n",ver_test_rf_accuracy))
+cat(sprintf("The testing error rate is %.2f%% in random forests model.\n",ver_test_rf_error))
 
-# Display Confusion Matrix
-paste("Multiple Logistic Regression Training Confusion Matrix")
-print(ver_train_con_matrix$table)
-print(ver_train_con_matrix$table)
+
+#Combine test characteristics and predicted probabilities
+profile_probs <- ver_test %>%
+  mutate(
+    y1_p50_income = dplyr::ntile(y1_p50_earnings, 3)
+  ) %>%
+  dplyr::select(svc, y1_p50_income) %>%
+  dplyr::bind_cols(ver_test_prob)
+
+# Average predicted probability of each industry 
+industry_summary <- profile_probs %>%
+  group_by(svc, y1_p50_income) %>%
+  summarise(across(where(is.numeric), mean), .groups = "drop")
+print(industry_summary)
+top_industry <- industry_summary %>%
+                pivot_longer(
+                  cols = -c(svc, y1_p50_income),
+                  names_to = "industry",
+                  values_to = "mean_probability"
+                ) %>%
+                group_by(svc, y1_p50_income) %>%
+                slice_max(order_by = mean_probability, n = 1, with_ties = FALSE) %>%
+                ungroup() %>%
+                arrange(desc(mean_probability))
+print(top_industry)
+paste("The Professional, Scientific, and Technical Sevices industry most veterans with certain characteristics group by svc and y1_p50_earnings are likely to work in by prediction in Random model.")
 ```
 
-f) LDA
+
+c) LDA model
 ```{r}
-library(MASS)
-ver_lda <- lda(industry~y1_emp+y5_emp+y10_emp,
-                         data=ver_train)
-ver_train_lda_pred <- predict(ver_lda, newdata=ver_train)
-ver_test_lda_pred <- predict(ver_lda, newdata=ver_test)
+set.seed(445)
+ver_lda <- train(
+           industry~svc+y1_p50_earnings+y1_emp,
+           data=ver_train,
+           method="lda",
+           trControl=num_fold_cv
+           )
+
+ver_test_lda_prob <- predict(ver_lda, newdata=ver_test, type="prob")
+ver_test_lda_pred <- predict(ver_lda, newdata=ver_test, type="raw")
 
 # Confusion Confusion Matrix
-ver_train_lda_conmatrix <- confusionMatrix(ver_train_lda_pred, 
-                                           ver_train$industry)
+
 ver_test_lda_conmatrix <- confusionMatrix(ver_test_lda_pred, 
                                           ver_test$industry)
 
 # Compute accuracy and error rate
-ver_train_lda_accuracy <- mean(ver_train_lda_pred==ver_train$industry)*100
 ver_test_lda_accuracy <- mean(ver_test_lda_pred==ver_test$industry)*100
 ver_test_lda_error <- (1-ver_test_lda_accuracy/100)*100
 
 #Display accuracy and error rate
-cat(sprintf("The trianing accuracy is %.2f%% in multiple logistic regression.\n",ver_train_lda_accuracy))
-cat(sprintf("The testing accuracy is %.2f%% in multiple logistic regression.\n",ver_test_lda_accuracy))
-cat(sprintf("The testing error rate is %.2f%% in multiple logistic regression.\n",ver_test_lda_error))
+cat(sprintf("The 10-fold cv accuracy is %.2f%% in LDA model.\n",max(ver_lda$results$Accuracy)*100))
+cat(sprintf("The testing accuracy is %.2f%% in LDA model.\n",ver_test_lda_accuracy))
+cat(sprintf("The testing error rate is %.2f%% in LDA model.\n",ver_test_lda_error))
 
-#Display Confusion Matrix
-paste("Multiple Logistic Regression Training Confusion Matrix")
-print(ver_train_lda_conmatrix$table)
-print(ver_train_lda_conmatrix$table)
+
+#Combine test characteristics and predicted probabilities
+profile_lda_probs <- ver_test %>%
+  mutate(
+    y1_p50_lda_income = dplyr::ntile(y1_p50_earnings, 3)
+  ) %>%
+  dplyr::select(svc, y1_p50_lda_income) %>%
+  dplyr::bind_cols(ver_test_lda_prob)
+
+# Average predicted probability of each industry 
+industry_lda_summary <- profile_lda_probs %>%
+  group_by(svc, y1_p50_lda_income) %>%
+  summarise(across(where(is.numeric), mean), .groups = "drop")
+print(industry_lda_summary)
+top_lda_industry <- industry_lda_summary %>%
+                pivot_longer(
+                  cols = -c(svc, y1_p50_lda_income),
+                  names_to = "industry",
+                  values_to = "mean_probability"
+                ) %>%
+                group_by(svc, y1_p50_lda_income) %>%
+                slice_max(order_by = mean_probability, n = 1, with_ties = FALSE) %>%
+                ungroup() %>%
+                arrange(desc(mean_probability))
+print(top_lda_industry)
+paste("The federal goverment industry most veterans with certain characteristics group by svc and y1_p50_earnings are likely to work in by prediction in LDA model")
 ```
 
+
+d) SVM model
+```{r}
+set.seed(445)
+ver_svm_grid <- expand.grid(degree=3, scale=c(0.1, 1.0, 10),
+                            C=c(0.3, 0.9, 1.5, 2.1))
+ver_svm <- train(
+           industry~svc+y1_p50_earnings+y1_emp,
+           data=ver_train,
+           method="svmPoly",
+           trControl=num_fold_cv,
+           tuneGrid= ver_svm_grid
+           )
+
+ver_test_svm_prob <- predict(ver_svm, newdata=ver_test, type="prob")
+ver_test_svm_pred <- predict(ver_svm, newdata=ver_test, type="raw")
+
+# Confusion Confusion Matrix
+
+ver_test_svm_conmatrix <- confusionMatrix(ver_test_svm_pred, 
+                                          ver_test$industry)
+
+# Compute accuracy and error rate
+ver_test_svm_accuracy <- mean(ver_test_svm_pred==ver_test$industry)*100
+ver_test_svm_error <- (1-ver_test_svm_accuracy/100)*100
+
+#Display accuracy and error rate
+cat(sprintf("The 10-fold cv accuracy is %.2f%% in SVM model.\n",max(ver_svm$results$Accuracy)*100))
+cat(sprintf("The testing accuracy is %.2f%% in SVM model.\n",ver_test_svm_accuracy))
+cat(sprintf("The testing error rate is %.2f%% in SVM model.\n",ver_test_svm_error))
+paste()
+
+#Combine test characteristics and predicted probabilities
+profile_svm_probs <- ver_test %>%
+  mutate(
+    y1_p50_svm_income = dplyr::ntile(y1_p50_earnings, 3)
+  ) %>%
+  dplyr::select(svc, y1_p50_svm_income) %>%
+  dplyr::bind_cols(ver_test_svm_prob)
+
+# Average predicted probability of each industry 
+industry_svm_summary <- profile_svm_probs %>%
+  group_by(svc, y1_p50_svm_income) %>%
+  summarise(across(where(is.numeric), mean), .groups = "drop")
+print(industry_svm_summary)
+top_svm_industry <- industry_svm_summary %>%
+                pivot_longer(
+                  cols = -c(svc, y1_p50_svm_income),
+                  names_to = "industry",
+                  values_to = "mean_probability"
+                ) %>%
+                group_by(svc, y1_p50_svm_income) %>%
+                slice_max(order_by = mean_probability, n = 1, with_ties = FALSE) %>%
+                ungroup() %>%
+                arrange(desc(mean_probability))
+print(top_svm_industry)
+paste("The Accommodation.and.Food.Services industry most veterans with certain characteristics group by svc and y1_p50_earnings are likely to work in by prediction in SVM model")
+```
