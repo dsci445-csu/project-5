@@ -6,37 +6,16 @@ output: html_document
 ---
 
 ```{r}
+library(dplyr)
+library(tidymodels)
+
+```
+
+
+```{r}
 # loading all of the data in
 
-ThreedigitDODcode <- read.csv("veo_3digit_DOD_code.csv")
-AFQTscores <- read.csv("veo_AFQT_scores.csv")
-Age <- read.csv("veo_age.csv")
-PaygradeDODcode <- read.csv("veo_DOD_code_paygrade.csv")
-SectorDODcode <- read.csv("veo_DOD_code_sector.csv")
-StateDODcode <- read.csv("veo_DOD_code_state.csv")
-Education <- read.csv("veo_edu.csv")
-Experience <- read.csv("veo_experience.csv")
-Industry <- read.csv("veo_industry.csv")
 Paygrade <- read.csv("veo_paygrade.csv")
-Race <- read.csv("veo_race_ethnicity.csv")
-Sex <- read.csv("veo_sex.csv")
-State <- read.csv("veo_state.csv")
-
-```
-
-
-```{r}
-
-dfs <- list(ThreedigitDODcode, AFQTscores, Age, PaygradeDODcode, SectorDODcode, Education, Experience, Industry, Paygrade, Race, Sex, State)
-
-for (i in seq_along(dfs)) {
-  print(unique(names(dfs[[i]])))
-}
-
-
-```
-
-```{r}
 
 Paygrade
 
@@ -44,12 +23,28 @@ Paygrade
 
 
 
-
 ```{r}
 # Preliminary work for the data
 
+summary(Paygrade)
 
-# The data for paygrade has data that would work for logistic regression of various factors. Even though the titles of the columns are similar they are not the same value.
+# This is a regression problem, so the status variables can be removed and the cohort as well. 
+
+Paygrade_reduced <- Paygrade %>% select(paygrade, y1_emp, y5_emp, y10_emp, y1_nonemp, y5_nonemp,y10_nonemp,y1_p25_earnings,y5_p25_earnings,y10_p25_earnings,y1_p50_earnings,
+y5_p50_earnings, y10_p50_earnings,y1_p75_earnings, y5_p75_earnings,y10_p75_earnings
+)
+
+# The paygrades have the bins of E1-E9, E7-E9, E1-E5, and E6-E9. These can all be filtered out so that we can get drill down further.
+
+Paygrade_reduced <- Paygrade_reduced %>% filter(!paygrade %in% c("E1-E9", "E7-E9", "E1-E5","E6-E9"))
+
+Paygrade_reduced$paygrade <- as.factor(Paygrade_reduced$paygrade)
+
+# Seperate the data into groups by year: 
+
+Paygrade_reduced_y1 <- Paygrade_reduced %>% select(paygrade, y1_emp, y1_nonemp, y1_)
+Paygrade_reduced_y5 <- Paygrade_reduced %>% select()
+Paygrade_reduced_y10 <- Paygrade_reduced %>% select()
 
 ```
 
@@ -59,16 +54,26 @@ Does the rank achieved during military service impact post military earnings?
 
 ```{r}
 
+
+
 ```
-
-
-Can we make accurate predictions of whether a veteran will have employment 1,2,5 and 10 years after service based on characteristics in the data?
 
 ```{r}
+#plots
+
+
+
 
 ```
 
 
+
+```{r}
+#
+
+
+
+```
 
 
 
