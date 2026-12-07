@@ -62,10 +62,6 @@ library(purrr)
 > - This made it a daunting task to accumulate and aggregate the characteristics so that we could fit models on all of the parameters at once.
 > - Because of this we chose to work with each defining characteristic and its associated CSV file separately.
 
-## Impact of educational level at the time of enlistment on post-service earnings
-
-## Post Service Earnings by Rank Achieved
-
 ## Where do Veterans Tend to Work Post Service?
 
 ## Does the branch you served in impact future earnings?
