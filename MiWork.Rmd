@@ -356,7 +356,7 @@ top_svm_industry <- industry_svm_summary %>%
                 ungroup() %>%
                 arrange(desc(mean_probability))
 print(top_svm_industry)
-paste("The Accommodation.and.Food.Services industry most veterans with certain characteristics group by svc and y1_p50_earnings are likely to work in by prediction in SVM model")
+paste("The Manufacturing industry most veterans who were in Air Force branch served in and y1_p50_earnings are likely to work in by prediction in SVM model.")
 ```
 
 d) 2. Plot top industry for SVM model

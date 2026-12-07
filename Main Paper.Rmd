@@ -714,7 +714,7 @@ top_lda_industry <- industry_lda_summary %>%
                 slice_max(order_by = mean_probability, n = 1, with_ties = FALSE) %>%
                 ungroup() %>%
                 arrange(desc(mean_probability))
-paste("The federal goverment industry most veterans with most veterans who were in Coast Guard with group by svc and y1_p50_earnings are likely to work in by one-year emploment by prediction in LDA model.")
+paste("The federal goverment industry most veterans with most veterans who were in Coast Guard branch served in and y1_p50_earnings are likely to work in by one-year emploment by prediction in LDA model.")
 ```
 
 Plot graph for top industry in LDA model
@@ -784,7 +784,7 @@ top_svm_industry <- industry_svm_summary %>%
                 slice_max(order_by = mean_probability, n = 1, with_ties = FALSE) %>%
                 ungroup() %>%
                 arrange(desc(mean_probability))
-paste("The Accommodation.and.Food.Services industry most veterans with certain characteristics group by svc and y1_p50_earnings are likely to work in by prediction in SVM model")
+paste("The Manufacturing industry most veterans who were in Air Force branch served in and y1_p50_earnings are likely to work in by prediction in SVM model.")
 ```
 
 Plot graph for top industry in SVM model
