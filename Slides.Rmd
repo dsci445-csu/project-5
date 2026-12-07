@@ -7,6 +7,26 @@ output: ioslides_presentation
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE)
+set.seed(445)
+library(tidyverse) 
+library(knitr)
+library(tidymodels)
+library(pls)
+library(leaps)
+library(scales)
+library(dplyr)
+library(tidyr)
+library(discrim)
+library(readxl)
+library(rpart.plot)
+library(GGally)
+library(rsample)
+library(ISLR)
+library(caret)
+library(e1071)
+library(DataExplorer)
+library(ggplot2)
+library(purrr)
 ```
 
 # An analysis of trends in earnings and employment outcomes of United States Veterans
