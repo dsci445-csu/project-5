@@ -32,7 +32,7 @@ Alejandro:
 > Each response variable will have it's own models fit
 
 | Name | Description |
-|:---|:--:|
+|:-----------------------------------|:----------------------------------:|
 | y_1_earnings | Average earnings among Veterans of all earning percentiles in year 1 of post-service. |
 | y_5_earnings | Average earnings among Veterans of all earning percentiles in year 5 of post-service. |
 | y_10_earnings | Average earnings among Veterans of all earning percentiles in year 5 of post-service. |
@@ -40,7 +40,7 @@ Alejandro:
 - Predictor Parameters:
 
 | Name | Description | Categories |
-|:---|:--:|:--:|
+|:-----------------------|:----------------------:|:----------------------:|
 | svc | Categorical representation of the service branch served in | A:Army, C:Coast Guard, F:Air Force, M: Marine Corps, N: Navy |
 | cohort | Categorical representation of the year the cohort started serving in the US military | 2002 through 2020 |
 | cohort_years | Binary Categorical representation of if the cohort served for 4 or 20 years | 4 or 20 |
@@ -499,7 +499,7 @@ Mi:
 - Predictor Parameters:
 
 | Name | Description | Categories |
-|:---|:--:|:--:|
+|:-----------------------|:----------------------:|:----------------------:|
 | svc | Categorical representation of the service branch served in | A:Army, C:Coast Guard, F:Air Force, M: Marine Corps, N: Navy |
 | y1_emp | Count of employed veterans in year 1 |  |
 | y1_p50_earnings | Earnings 50th Percentile in year 1 post-service |  |
@@ -804,7 +804,7 @@ ggplot(top_svm_industry, aes(x = reorder(paste(svc, "| Tercile", y1_p50_svm_inco
 ```
 
 | Model | 10-fold-Accuracy | Test Accuracy | Test Error Rate | Type of Industry |
-|:---|:--:|:--:|:--:|:--:|
+|:--------------|:-------------:|:-------------:|:-------------:|:-------------:|
 | Random Forest | 57.35% | 56.36% | 43.64% | Professional, Scientific, Technical Services |
 | LDA | 35.67% | 30.24% | 69.76% | Federal Government |
 | SVM(Poly) | 34.45% | 31.27% | 68.73% | Manufacturing |
