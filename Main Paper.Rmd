@@ -32,7 +32,7 @@ Alejandro:
 > Each response variable will have it's own models fit
 
 | Name | Description |
-|:-----------------------------------|:----------------------------------:|
+|:---|:--:|
 | y_1_earnings | Average earnings among Veterans of all earning percentiles in year 1 of post-service. |
 | y_5_earnings | Average earnings among Veterans of all earning percentiles in year 5 of post-service. |
 | y_10_earnings | Average earnings among Veterans of all earning percentiles in year 5 of post-service. |
@@ -40,7 +40,7 @@ Alejandro:
 - Predictor Parameters:
 
 | Name | Description | Categories |
-|:-----------------------|:----------------------:|:----------------------:|
+|:---|:--:|:--:|
 | svc | Categorical representation of the service branch served in | A:Army, C:Coast Guard, F:Air Force, M: Marine Corps, N: Navy |
 | cohort | Categorical representation of the year the cohort started serving in the US military | 2002 through 2020 |
 | cohort_years | Binary Categorical representation of if the cohort served for 4 or 20 years | 4 or 20 |
@@ -175,7 +175,6 @@ veo_education_data_year_10$cohort_years <- as.factor(veo_education_data_year_10$
 
 ```
 
-
 > 7.  Training and Testing Split
 
 ```{r}
@@ -218,7 +217,6 @@ ggpairs(year1_training, columns = c("y1_earnings", "y1_emp"))
 
 ```
 
-
 > Since we are mainly looking to learn about the association between earnings and education level in this section, I'd like to expand on the bar plots for those two parameters before starting to fit models.
 
 ```{r}
@@ -244,7 +242,6 @@ earnings_v_education_year_10 <- veo_education_data_year_10 |>
 
 earnings_v_education_year_10
 ```
-
 
 ## Data Considerations
 
@@ -289,7 +286,6 @@ year_1_rf_RMSE
   
 ```
 
-
 For the first year earnings we see that education seems to have more than twice the importance of every other factor based on the random forest modeling. The RMSE of this model is at \$5398.92 dollars which is not a bad start.
 
 Next I'll fit the same model for the 5 year and 10 year earnings.
@@ -313,7 +309,6 @@ year_5_rf_RMSE
 
 ```
 
-
 > Year 10 Earnings RF:
 
 ```{r}
@@ -332,7 +327,6 @@ year_10_rf_RMSE <- random_forest_on_year_10 |>
 year_10_rf_RMSE
 
 ```
-
 
 > For the models with Y5 and Y10 earnings as the outcome parameters, the highest importance parameters become the y1_earnings and y5_earnings respectively. This makes sense as a common saying is that "the best indicator of future income is past income". The RMSE's improved drastically as well, with the Year 5 earnings model at \$4565.08 and the Year 10 model at \$2525.69. The earnings parameters definitely have a high correlation with current earnings, so as we progress, finding ways to account for that in the future models will be important.
 
@@ -378,10 +372,113 @@ final_fit_slr <- last_fit(slr_y1_workflow, split = initial_split_year_1)
 
 collect_metrics(final_fit_slr)
 
+slr_lm_wf <- extract_workflow(final_fit_slr) 
+
+lm_slr <- extract_fit_engine(slr_lm_wf)
+
+summary(lm_slr)
 ```
 
+> Unsurprisingly the Training RMSE for the Standard Linear Regression model with only education as the predictor has a higher value of \$6569.71, and the Test RMSE is even higher at \$9036.44. We also see that the $R^2$ only accounts for .5731 of the change in y_1 earnings. The estimated $\hat\beta_1$ for education levels are as follows: F1: General Educational Development (GED) Test: Reference, F2: High School Diploma: estimated positive mean difference of \$1497, F3: Some College or Higher: estimated positive mean difference of \$19,996, UN: Unknown: Estimated positive mean difference of \$7551.
+
+> Ultimately, we would like to see the full picture of the parameters we can work with, while reducing our RMSE and being able to interpret the education parameter. As such the next models will look to include the full parameter set, while utilizing advanced techniques to reduce the variance of predictions.
+
+```{r}
+
+
+
+```
 
 Lucas:
+
+```{r}
+# loading all of the data in
+
+Paygrade <- read.csv("veo_paygrade.csv")
+
+```
+
+```{r}
+# Preliminary work for the data
+
+summary(Paygrade)
+
+# This is a regression problem, so the status variables can be removed and the cohort as well. 
+
+Paygrade_reduced <- Paygrade %>% select(paygrade, y1_emp, y5_emp, y10_emp, y1_nonemp, y5_nonemp,y10_nonemp,y1_p25_earnings,y5_p25_earnings,y10_p25_earnings,y1_p50_earnings,
+y5_p50_earnings, y10_p50_earnings,y1_p75_earnings, y5_p75_earnings,y10_p75_earnings
+)
+
+# The paygrades have the bins of E1-E9, E7-E9, E1-E5, and E6-E9. These can all be filtered out so that we can get drill down further.
+Paygrade_reduced <- Paygrade_reduced %>% filter(!paygrade %in% c("E1-E9", "E7-E9", "E1-E5","E6-E9"))
+
+# Turned the paygrade into a factor for the plots.
+Paygrade_reduced$paygrade <- as.factor(Paygrade_reduced$paygrade)
+
+# Seperate the data into groups by year: 
+Paygrade_reduced_y1 <- Paygrade_reduced %>% select(paygrade, y1_emp, y1_nonemp, y1_p25_earnings, y1_p50_earnings, y1_p75_earnings)
+Paygrade_reduced_y5 <- Paygrade_reduced %>% select(paygrade, y5_emp, y5_nonemp, y5_p25_earnings, y5_p50_earnings, y5_p75_earnings)
+Paygrade_reduced_y10 <- Paygrade_reduced %>% select(paygrade, y10_emp, y10_nonemp, y10_p25_earnings, y10_p50_earnings, y10_p75_earnings)
+
+#Drop all of the NA values:
+Paygrade_reduced_y1 <- na.omit(Paygrade_reduced_y1) # 376 observations
+Paygrade_reduced_y5 <- na.omit(Paygrade_reduced_y5) # 308 observations
+Paygrade_reduced_y10 <- na.omit(Paygrade_reduced_y10) # 206 observations
+
+```
+
+Does the rank achieved during military service impact post military earnings?
+
+```{r}
+#plots
+
+library(ggplot2)
+
+y1_plot <- Paygrade_reduced_y1 %>%
+  pivot_longer(
+    cols = c(y1_emp, y1_nonemp, y1_p25_earnings, y1_p50_earnings, y1_p75_earnings),
+    names_to = "variable",
+    values_to = "value"
+  )
+
+y1_plot <- ggplot(y1_plot, aes(x = paygrade, y = value, color = variable, group = variable)) +
+  geom_line() +
+  geom_point()
+
+y5_plot <- Paygrade_reduced_y5 %>%
+  pivot_longer(
+    cols = c(y5_emp, y5_nonemp, y5_p25_earnings, y5_p50_earnings, y5_p75_earnings),
+    names_to = "variable",
+    values_to = "value"
+  )
+
+y5_plot <- ggplot(y5_plot, aes(x = paygrade, y = value, color = variable, group = variable)) +
+  geom_line() +
+  geom_point()
+
+y10_plot <- Paygrade_reduced_y10 %>%
+  pivot_longer(
+    cols = c(y10_emp, y10_nonemp, y10_p25_earnings, y10_p50_earnings, y10_p75_earnings),
+    names_to = "variable",
+    values_to = "value"
+  )
+
+y10_plot <- ggplot(y10_plot, aes(x = paygrade, y = value, color = variable, group = variable)) +
+  geom_line() +
+  geom_point()
+
+y1_plot
+y5_plot
+y10_plot
+
+```
+
+```{r}
+# Going to run lasso regression on the data that is left because it will be a regression model that is easier to interpret. 
+
+
+
+```
 
 Mi:
 
@@ -389,27 +486,26 @@ Mi:
 
 > Main Question: Which industry most veterans with certain characteristics are likely to work in by one-year emploment by prediction?
 
-> Before prediction: before predicting the main question by training data and testing data through several models, explore which type of industry hire veteran the most directly without prediction first, this result can be used to compare the prediction one.
-----------------------------------------------------------------------
+## \> Before prediction: before predicting the main question by training data and testing data through several models, explore which type of industry hire veteran the most directly without prediction first, this result can be used to compare the prediction one.
 
 ## Parameter used for this question
 
 - Response Parameter:
 
-| Name | Description |
-|:-------------------------------|:--------------------------------------:|
-| industry | Industries in which veterans work post-service|
+| Name     |                  Description                   |
+|:---------|:----------------------------------------------:|
+| industry | Industries in which veterans work post-service |
 
 - Predictor Parameters:
 
 | Name | Description | Categories |
-|:-----------------------|:----------------------------:|:----------------:|
+|:---|:--:|:--:|
 | svc | Categorical representation of the service branch served in | A:Army, C:Coast Guard, F:Air Force, M: Marine Corps, N: Navy |
-| y1_emp | Count of employed veterans in year 1 | |
-| y1_p50_earnings | Earnings 50th Percentile in year 1 post-service| |
-
+| y1_emp | Count of employed veterans in year 1 |  |
+| y1_p50_earnings | Earnings 50th Percentile in year 1 post-service |  |
 
 ## Get the type of industry hire veteran most directly before prediction
+
 > Read and clean data
 
 ```{r}
@@ -456,9 +552,8 @@ veteran_industry <- veteran_industry %>%
                     ))
 ```
 
-> After clean the data and rename the value for some columns, implement below
- code to get the type of industry hire veteran most directly
- 
+> After clean the data and rename the value for some columns, implement below code to get the type of industry hire veteran most directly
+
 ```{r}
 industry_hire_count <- veteran_industry %>%
                       group_by(industry) %>%
@@ -469,14 +564,13 @@ industry_hire_most <- industry_hire_count %>%
 paste("The type of industry hired veteran most is", industry_hire_most$industry)
 ```
 
-
 ## Prediction by Classification Model
 
-> We now know that the professional, scientific, and technical Services" is the biggest employer of Veterans post service when they worked for employer for one year group by industry. But a good exploration of this data set would be to see if we can accurately predict which industry most veterans with certain charachteristics are likely to work in by one-year emploment. So below we will be reviewing several models to find out how closely we can predict industry based on the industry dataset, and compare the models against each other with testing error. Each of the model will have 10-fold CV applied to reduce variance. 
+> We now know that the professional, scientific, and technical Services" is the biggest employer of Veterans post service when they worked for employer for one year group by industry. But a good exploration of this data set would be to see if we can accurately predict which industry most veterans with certain charachteristics are likely to work in by one-year emploment. So below we will be reviewing several models to find out how closely we can predict industry based on the industry dataset, and compare the models against each other with testing error. Each of the model will have 10-fold CV applied to reduce variance.
 
 ### Prediction Step:
 
->1. Split data into training data(70%) and testing data(30%)
+> 1.  Split data into training data(70%) and testing data(30%)
 
 ```{r}
 #Convert to factor 
@@ -499,7 +593,8 @@ ver_split <- initial_split(veteran_industry, prop=0.7, strata = industry)
 ver_train <- training(ver_split)
 ver_test <- testing(ver_split)
 ```
->2. Implement Random Forests model, LDA model, and SVM model to get the 10-fold cv accuracy, testing accuracy, test error rate and the type of industry most veterans with certain charachteristics are likely to work in by one-year emploment by fit industry~svc+y1_p50_earnings+y1_emp. Here is information for them.
+
+> 2.  Implement Random Forests model, LDA model, and SVM model to get the 10-fold cv accuracy, testing accuracy, test error rate and the type of industry most veterans with certain charachteristics are likely to work in by one-year emploment by fit industry\~svc+y1_p50_earnings+y1_emp. Here is information for them.
 
 Random Forests model
 
@@ -574,6 +669,7 @@ ggplot(top_industry, aes(x = reorder(paste(svc, "| Tercile", y1_p50_income),
 ```
 
 LDA model
+
 ```{r}
 set.seed(445)
 ver_lda <- train(
@@ -622,6 +718,7 @@ paste("The federal goverment industry most veterans with most veterans who were 
 ```
 
 Plot graph for top industry in LDA model
+
 ```{r}
 ggplot(top_lda_industry, aes(x = reorder(paste(svc, "| Tercile", y1_p50_lda_income), mean_probability),
                        y = mean_probability,
@@ -639,6 +736,7 @@ ggplot(top_lda_industry, aes(x = reorder(paste(svc, "| Tercile", y1_p50_lda_inco
 ```
 
 SVM model
+
 ```{r}
 set.seed(445)
 ver_svm_grid <- expand.grid(degree=3, scale=c(0.1, 1.0, 10),
@@ -690,6 +788,7 @@ paste("The Accommodation.and.Food.Services industry most veterans with certain c
 ```
 
 Plot graph for top industry in SVM model
+
 ```{r}
 ggplot(top_svm_industry, aes(x = reorder(paste(svc, "| Tercile", y1_p50_svm_income), mean_probability),
                        y = mean_probability,
@@ -704,14 +803,11 @@ ggplot(top_svm_industry, aes(x = reorder(paste(svc, "| Tercile", y1_p50_svm_inco
   theme_minimal(base_size = 11)
 ```
 
-| Model | 10-fold-Accuracy | Test Accuracy | Test Error Rate | Type of Industry|
-|:----------------|:-----------------:|:----------------:|:--------------:|:-----------:|
-| Random Forest | 57.35% | 56.36% | 43.64% | Professional, Scientific, Technical Services|
+| Model | 10-fold-Accuracy | Test Accuracy | Test Error Rate | Type of Industry |
+|:---|:--:|:--:|:--:|:--:|
+| Random Forest | 57.35% | 56.36% | 43.64% | Professional, Scientific, Technical Services |
 | LDA | 35.67% | 30.24% | 69.76% | Federal Government |
 | SVM(Poly) | 34.45% | 31.27% | 68.73% | Manufacturing |
-
-
-
 
 Roman:
 
@@ -761,7 +857,6 @@ paygrade_reduced_y5 <- na.exclude(paygrade_reduced_y5)     # Excludes 85 NA's, 2
 paygrade_reduced_y10 <- na.exclude(paygrade_reduced_y10)   # Excludes 184 NA's, 166 obs. left
 
 ```
-
 
 ```{r}
 
@@ -813,7 +908,6 @@ anova_y10_p50 <- anova(model_y10_p50_reduced, model_y10_p50_full)
 anova_y10_p75 <- anova(model_y10_p75_reduced, model_y10_p75_full)
 
 ```
-
 
 ```{r}
 
@@ -885,8 +979,3 @@ branch_paygrade_table <- exp_values %>%
 branch_paygrade_table
 
 ```
-
-
-
-
-

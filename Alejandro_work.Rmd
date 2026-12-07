@@ -23,7 +23,7 @@ output: pdf_document
 > Each response variable will have it's own models fit
 
 | Name | Description |
-|:-----------------------------------|:----------------------------------:|
+|:---|:--:|
 | y_1_earnings | Average earnings among Veterans of all earning percentiles in year 1 of post-service. |
 | y_5_earnings | Average earnings among Veterans of all earning percentiles in year 5 of post-service. |
 | y_10_earnings | Average earnings among Veterans of all earning percentiles in year 5 of post-service. |
@@ -31,7 +31,7 @@ output: pdf_document
 - Predictor Parameters:
 
 | Name | Description | Categories |
-|:-----------------------|:----------------------:|:----------------------:|
+|:---|:--:|:--:|
 | svc | Categorical representation of the service branch served in | A:Army, C:Coast Guard, F:Air Force, M: Marine Corps, N: Navy |
 | cohort | Categorical representation of the year the cohort started serving in the US military | 2002 through 2020 |
 | cohort_years | Binary Categorical representation of if the cohort served for 4 or 20 years | 4 or 20 |

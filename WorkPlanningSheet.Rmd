@@ -45,7 +45,7 @@ For every column (characteristic / parameter):
 Earnings and employment columns are split by years since service, so we need to decide which to use for each question.
 
 | Mutation | Description |
-|------------------------------------|------------------------------------|
+|----|----|
 | **Earnings** | Combine the earnings columns and take the **mean** |
 | **Employment status** | Combine the employment status columns and take the **mean** |
 
@@ -68,7 +68,7 @@ We need to look at each question separately and determine whether our dataset al
 ### For each question, identify:
 
 | \# | Consideration |
-|------------------------------------|------------------------------------|
+|----|----|
 | 1 | What is the **response variable**? |
 | 2 | Do we need **regression** or **classification**? |
 | 3 | Is the question **amenable** to the parameters in this dataset? |
@@ -80,12 +80,12 @@ We need to look at each question separately and determine whether our dataset al
 ## 👥 Designation of Questions
 
 | Team Member | Questions |
-|------------------------------------|------------------------------------|
+|----|----|
 | **Roman** | 1\. Can you accurately predict future wages based on someone's AFQT score (aptitude when they enlist)?<br>2. Is there a difference in average earnings for the different branches, controlling for other variables? |
 | **Lucas** | 1\. Does the rank achieved during military service impact post-military service earnings?<br>2. Can we make accurate predictions of whether a veteran will have employment 1, 2, 5, and 10 years after service based on characteristics in the data? |
-| **Mi** | 1\.Which industry most veterans with certain characteristics are likely to work in by one-year emploment by prediction?|
+| **Mi** | 1.Which industry most veterans with certain characteristics are likely to work in by one-year emploment by prediction? |
 
-| **Alejandro** | 1\. What impact does the level of education at the time of enlistment have on post-service employment earnings? |
+| **Alejandro** \| 1. What impact does the level of education at the time of enlistment have on post-service employment earnings? \|
 
 ------------------------------------------------------------------------
 
@@ -104,7 +104,7 @@ Open questions to settle as a team:
 ### General rules
 
 | Setting | Value |
-|------------------------------------|------------------------------------|
+|----|----|
 | **Seed** | `445` |
 | **Train / test split** | 80 / 20 for all models, so testing metrics are comparable across models |
 | **Cross-validation** | 10-fold CV on the training data wherever possible |
@@ -121,7 +121,7 @@ For each question, fit the models below and compute **all appropriate testing me
 **Metric:** Root Mean Squared Error (RMSE) through 10-fold CV
 
 | Model | Requirements | Metric |
-|------------------------|------------------------|------------------------|
+|----|----|----|
 | **Tree** | One tree fit with a bagging, random forest, or boosting extension | CV RMSE |
 | **KNN** | One KNN model | CV RMSE |
 | **Stepwise selection** | Forward and backward. Test with Cp, AIC, BIC, Adj R², and CV | Cp / AIC / BIC / Adj R² / CV |
@@ -144,6 +144,7 @@ For each question, fit the models below and compute **all appropriate testing me
 | **Support Vector Machine** | One SVM        |
 | **Tree or RandomForests**  | One of the two |
 | **KNN**                    | One KNN        |
+
 ------------------------------------------------------------------------
 
 ### ✅ Quick checklist per model

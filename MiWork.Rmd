@@ -150,11 +150,11 @@ ver_test <- testing(ver_split)
 head(ver_test)
 ```
 
-b) Random Forests model
+b) 1. Random Forests model
 ```{r}
+set.seed(445)
 num_fold_cv <- trainControl(method="cv", number=10,
                             classProbs=TRUE, allowParallel = TRUE)
-set.seed(445)
 ver_ranfor <- train(
            industry~svc+y1_p50_earnings+y1_emp,
            data=ver_train,
@@ -210,7 +210,25 @@ paste("The Professional, Scientific, and Technical Sevices industry most veteran
 ```
 
 
-c) LDA model
+b) 2. Plot top industry for Random Forests model
+```{r}
+ggplot(top_industry, aes(x = reorder(paste(svc, "| Tercile", y1_p50_income), mean_probability),
+                       y = mean_probability,
+                       fill = industry)) +
+  geom_col() +
+  coord_flip() +
+  scale_y_continuous(labels = scales::percent_format(accuracy = 1)) +
+  labs(
+    title = "Highest-Probability Industry by Subgroup in Random Forests",
+    x = "Subgroup (svc | Earnings Tercile)",
+    y = "Mean Predicted Probability",
+    fill = "Top Industry"
+  ) +
+  theme_minimal(base_size = 11)
+```
+
+
+c) 1. LDA model
 ```{r}
 set.seed(445)
 ver_lda <- train(
@@ -265,8 +283,25 @@ print(top_lda_industry)
 paste("The federal goverment industry most veterans with certain characteristics group by svc and y1_p50_earnings are likely to work in by prediction in LDA model")
 ```
 
+c) 2. Plot top industry for LDA model
+```{r}
+ggplot(top_lda_industry, aes(x = reorder(paste(svc, "| Tercile", y1_p50_lda_income), mean_probability),
+                       y = mean_probability,
+                       fill = industry)) +
+  geom_col() +
+  coord_flip() +
+  scale_y_continuous(labels = scales::percent_format(accuracy = 1)) +
+  labs(
+    title = "Highest-Probability Industry by Subgroup in LDA",
+    x = "Subgroup (svc | Earnings Tercile)",
+    y = "Mean Predicted Probability",
+    fill = "Top Industry"
+  ) +
+  theme_minimal(base_size = 11)
+```
 
-d) SVM model
+
+d) 1.SVM model
 ```{r}
 set.seed(445)
 ver_svm_grid <- expand.grid(degree=3, scale=c(0.1, 1.0, 10),
@@ -322,4 +357,21 @@ top_svm_industry <- industry_svm_summary %>%
                 arrange(desc(mean_probability))
 print(top_svm_industry)
 paste("The Accommodation.and.Food.Services industry most veterans with certain characteristics group by svc and y1_p50_earnings are likely to work in by prediction in SVM model")
+```
+
+d) 2. Plot top industry for SVM model
+```{r}
+ggplot(top_svm_industry, aes(x = reorder(paste(svc, "| Tercile", y1_p50_svm_income), mean_probability),
+                       y = mean_probability,
+                       fill = industry)) +
+  geom_col() +
+  coord_flip() +
+  scale_y_continuous(labels = scales::percent_format(accuracy = 1)) +
+  labs(
+    title = "Highest-Probability Industry by Subgroup",
+    x = "Subgroup (svc | Earnings Tercile)",
+    y = "Mean Predicted Probability",
+    fill = "Top Industry"
+  ) +
+  theme_minimal(base_size = 11)
 ```
