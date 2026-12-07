@@ -70,3 +70,5 @@ library(purrr)
 ## Does the branch you served in impact future earnings?
 
 ## References
+
+> - United States Center For Economic Studies Longitudinal Employer-Household Dynamics: https://lehd.ces.census.gov/data/veo_experimental.html#data-sources
