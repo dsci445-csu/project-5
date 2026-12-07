@@ -26,8 +26,6 @@ Paygrade
 ```{r}
 # Preliminary work for the data
 
-summary(Paygrade)
-
 # This is a regression problem, so the status variables can be removed and the cohort as well. 
 
 Paygrade_reduced <- Paygrade %>% select(paygrade, y1_emp, y5_emp, y10_emp, y1_nonemp, y5_nonemp,y10_nonemp,y1_p25_earnings,y5_p25_earnings,y10_p25_earnings,y1_p50_earnings,
@@ -63,7 +61,7 @@ library(ggplot2)
 
 y1_plot <- Paygrade_reduced_y1 %>%
   pivot_longer(
-    cols = c(y1_emp, y1_nonemp, y1_p25_earnings, y1_p50_earnings, y1_p75_earnings),
+    cols = c(y1_p25_earnings, y1_p50_earnings, y1_p75_earnings),
     names_to = "variable",
     values_to = "value"
   )
@@ -74,7 +72,7 @@ y1_plot <- ggplot(y1_plot, aes(x = paygrade, y = value, color = variable, group 
 
 y5_plot <- Paygrade_reduced_y5 %>%
   pivot_longer(
-    cols = c(y5_emp, y5_nonemp, y5_p25_earnings, y5_p50_earnings, y5_p75_earnings),
+    cols = c(y5_p25_earnings, y5_p50_earnings, y5_p75_earnings),
     names_to = "variable",
     values_to = "value"
   )
@@ -85,7 +83,7 @@ y5_plot <- ggplot(y5_plot, aes(x = paygrade, y = value, color = variable, group 
 
 y10_plot <- Paygrade_reduced_y10 %>%
   pivot_longer(
-    cols = c(y10_emp, y10_nonemp, y10_p25_earnings, y10_p50_earnings, y10_p75_earnings),
+    cols = c(y10_p25_earnings, y10_p50_earnings, y10_p75_earnings),
     names_to = "variable",
     values_to = "value"
   )
@@ -103,12 +101,32 @@ y10_plot
 
 
 ```{r}
-# Going to run lasso regression on the data that is left because it will be a regression model that is easier to interpret. 
+# Fitting linear models
 
+
+dat <- Paygrade_reduced_y1 |>
+  mutate(
+    
+    n_total  = y1_emp + y1_nonemp,
+    emp_rate = y1_emp / n_total
+  )
+
+
+fit_p50 <- lm(log(y1_p50_earnings) ~ paygrade, data = dat, weights = n_total)
+summary(fit_p50)
+confint(fit_p50)
 
 
 ```
 
+
+
+```{r}
+# References
+
+
+
+```
 
 
 
