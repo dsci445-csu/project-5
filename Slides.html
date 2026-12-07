@@ -1,11 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-<<<<<<< HEAD
-  <title>Veterans Employment Outcomes</title>
-=======
-  <title>Slides</title>
->>>>>>> a5276cb (Trying to fix conflict)
+  <title>Veterans Employment Outcomes Based On VEO US Census Data</title>
 
   <meta charset="utf-8">
   <meta http-equiv="X-UA-Compatible" content="chrome=1">
@@ -24,11 +20,7 @@
     var SLIDE_CONFIG = {
       // Slide settings
       settings: {
-<<<<<<< HEAD
-                title: 'Veterans Employment Outcomes',
-=======
-                title: 'Slides',
->>>>>>> a5276cb (Trying to fix conflict)
+                title: 'Veterans Employment Outcomes Based On VEO US Census Data',
                         useBuilds: true,
         usePrettify: true,
         enableSlideAreas: true,
@@ -3152,53 +3144,72 @@ ul.task-list{list-style: none;}
           </hgroup>
   </slide>
 
-<<<<<<< HEAD
-<slide class="segue dark nobackground level1"><hgroup class = 'auto-fadein'><h2>An analysis of trends in earnings and employment outcomes of United States Veterans</h2></hgroup><article  id="an-analysis-of-trends-in-earnings-and-employment-outcomes-of-united-states-veterans">
+<slide class=""><hgroup><h2>Purpose and Description</h2></hgroup><article  id="purpose-and-description">
 
 <blockquote>
-<p>By Mi Zheng, Roman Mumford, Lucas Hartney and Alejandro Lopez</p>
-</blockquote>
-
-</article></slide><slide class=""><hgroup><h2>Purpose and Description</h2></hgroup><article  id="purpose-and-description">
-
-<blockquote>
-<p>The U.S. Census Bureau recently released a new experimental aggregation of statistics for all branches of the United Stated Millitary. (VEO) Veterans Employment Outcomes provides earnings and employment statistics for veterans from 2002-2022. This data aggregated the mean values for several charachteristics of veterans who fit the buckets of the charachteristics.</p>
+<p>The U.S. Census Bureau recently released a new experimental aggregation of statistics from all branches of the United Stated Military. (VEO) Veterans Employment Outcomes provides earnings and employment statistics for veterans from 2002-2022. This data aggregates the mean values for several characteristics of veterans who fit the buckets of the characteristics.</p>
 </blockquote>
 
 <blockquote>
-<p>This dataset gives us an opportunity to analyze and provide associational answers, make predictions and provide inference on the employment and earnings outcomes of US Veterans.</p>
+<p>This data gives us an opportunity to analyze, make predictions and provide inference on the employment and earnings outcomes of US Veterans.</p>
 </blockquote>
 
 </article></slide><slide class=""><hgroup><h2>Data Set Understanding and Considerations</h2></hgroup><article  id="data-set-understanding-and-considerations">
 
 <blockquote>
-<p>When we started reviewing the data we encountered several nuances that needed to be considered before we could fit models to make prediction and answer questions.</p>
+<p>- Only honorably discharged veterans are included.</p>
 </blockquote>
 
-<p>– Only honorably discharged veterans are included.</p>
+<blockquote>
+<p>- Earnings are tabulated in 1 year, 5 years and 10 years post service.</p>
+</blockquote>
 
-<p>– Earnings are tabulated in 1 year, 5 years and 10 years post service. – As years post-service increased, more observations tend to have N/A values. – Earnings parameters are innately correlated.</p>
+<blockquote>
+<p>- As years post-service increased, more observations tend to have N/A values.</p>
+</blockquote>
 
-<p>– Each observation is a mean representation of all Veterans that fit the characteristics observed. For example: a Veteran from the Army, with pay-grade E5, High School pre-service educational level, ect, will be lumped into the same observation as all other Veterans with those characteristics, from which the mean earnings and count of veterans who have those attributed is stated. – This leads to a small observation count. Some CSVs ranged up the four digit count, but after data cleaning, some of our data sets came down to less than 100 observations. – Because of this, we needed to take into account that high variance in our coefficient estimates were likely.</p>
+<blockquote>
+<p>- Earnings parameters are innately correlated.</p>
+</blockquote>
 
-<p>– Data separated into different CSV files by defining characteristic (i.e. paygrade, industry, education, race, age) with no fully aggregated data set. – CSV files differed in observation counts and quality of data (N/A) values. – This made it a daunting task to accumulate and aggregate the characteristics so that we could fit models on all of the parameters at once. – Because of this we chose to work with each defining charachteristic and its associated CSV file separately.</p>
+</article></slide><slide class=""><hgroup><h2></h2></hgroup><article >
+
+<ul class = 'build'>
+<li>Each observation is a mean representation of all Veterans that fit the characteristics observed. For example: a Veteran from the Army, with pay-grade E5, High School pre-service educational level, ect, will be lumped into the same observation as all other Veterans with those characteristics, from which the mean earnings and count of veterans who have those attributed is stated.</li>
+</ul>
+
+<ul class = 'build'>
+<li>This leads to a small observation count. Some CSVs ranged up the four digit count, but after data cleaning, some of our data sets came down to less than 100 observations.</li>
+</ul>
+
+<ul class = 'build'>
+<li>Because of this, we needed to take into account that high variance in our coefficient estimates were likely.</li>
+</ul>
+
+</article></slide><slide class=""><hgroup><h2></h2></hgroup><article >
+
+<ul class = 'build'>
+<li>The data was separated into different CSV files by defining characteristic (i.e. pay-grade, industry, education, race, age) with no fully aggregated data set.</li>
+</ul>
+
+<ul class = 'build'>
+<li>CSV files differed in observation counts and quality of data (N/A) values.</li>
+</ul>
+
+<ul class = 'build'>
+<li>This made it a daunting task to accumulate and aggregate the characteristics so that we could fit models on all of the parameters at once.</li>
+<li>Because of this we chose to work with each defining characteristic and its associated CSV file separately.</li>
+</ul>
 
 </article></slide><slide class=""><hgroup><h2>Impact of educational level at the time of enlistment on post-service earnings</h2></hgroup><article  id="impact-of-educational-level-at-the-time-of-enlistment-on-post-service-earnings">
 
-</article></slide><slide class=""><hgroup><h2>Post Service Earnings by Rank Achived</h2></hgroup><article  id="post-service-earnings-by-rank-achived">
+</article></slide><slide class=""><hgroup><h2>Post Service Earnings by Rank Achieved</h2></hgroup><article  id="post-service-earnings-by-rank-achieved">
 
 </article></slide><slide class=""><hgroup><h2>Where do Veterans Tend to Work Post Service?</h2></hgroup><article  id="where-do-veterans-tend-to-work-post-service">
 
 </article></slide><slide class=""><hgroup><h2>Does the branch you served in impact future earnings?</h2></hgroup><article  id="does-the-branch-you-served-in-impact-future-earnings">
 
 </article></slide><slide class=""><hgroup><h2>References</h2></hgroup><article  id="references"></article></slide>
-=======
-<slide class="segue dark nobackground level1"><hgroup class = 'auto-fadein'><h2></h2></hgroup><article  id="section">
-
-<p>Testing testing</p>
-
-</article></slide><slide class=""><hgroup><h2></h2></hgroup><article  id="section-1"></article></slide>
->>>>>>> a5276cb (Trying to fix conflict)
 
 
   <slide class="backdrop"></slide>

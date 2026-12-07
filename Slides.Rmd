@@ -1,5 +1,5 @@
 ---
-title: "Veterans Employment Outcomes"
+title: "Veterans Employment Outcomes Based On VEO US Census Data"
 author: "Alejandro Lopez, Lucas Hartney, Mi Zheng, Roman Mumford"
 date: "2026-12-03"
 output: ioslides_presentation
@@ -28,32 +28,42 @@ library(DataExplorer)
 library(ggplot2)
 library(purrr)
 ```
-
-# An analysis of trends in earnings and employment outcomes of United States Veterans
-
-> By Mi Zheng, Roman Mumford, Lucas Hartney and Alejandro Lopez
-
 ## Purpose and Description
 
-> The U.S. Census Bureau recently released a new experimental aggregation of statistics for all branches of the United Stated Millitary. (VEO) Veterans Employment Outcomes provides earnings and employment statistics for veterans from 2002-2022. This data aggregated the mean values for several charachteristics of veterans who fit the buckets of the charachteristics.
+> The U.S. Census Bureau recently released a new experimental aggregation of statistics from all branches of the United Stated Military. (VEO) Veterans Employment Outcomes provides earnings and employment statistics for veterans from 2002-2022. This data aggregates the mean values for several characteristics of veterans who fit the buckets of the characteristics.
 
-> This dataset gives us an opportunity to analyze and provide associational answers, make predictions and provide inference on the employment and earnings outcomes of US Veterans.
+> This data gives us an opportunity to analyze, make predictions and provide inference on the employment and earnings outcomes of US Veterans.
 
 ## Data Set Understanding and Considerations
 
-> When we started reviewing the data we encountered several nuances that needed to be considered before we could fit models to make prediction and answer questions.
+> \- Only honorably discharged veterans are included.
 
--- Only honorably discharged veterans are included.
+> \- Earnings are tabulated in 1 year, 5 years and 10 years post service.
 
--- Earnings are tabulated in 1 year, 5 years and 10 years post service. -- As years post-service increased, more observations tend to have N/A values. -- Earnings parameters are innately correlated.
+> \- As years post-service increased, more observations tend to have N/A values.
 
--- Each observation is a mean representation of all Veterans that fit the characteristics observed. For example: a Veteran from the Army, with pay-grade E5, High School pre-service educational level, ect, will be lumped into the same observation as all other Veterans with those characteristics, from which the mean earnings and count of veterans who have those attributed is stated. -- This leads to a small observation count. Some CSVs ranged up the four digit count, but after data cleaning, some of our data sets came down to less than 100 observations. -- Because of this, we needed to take into account that high variance in our coefficient estimates were likely.
+> \- Earnings parameters are innately correlated.
 
--- Data separated into different CSV files by defining characteristic (i.e. paygrade, industry, education, race, age) with no fully aggregated data set. -- CSV files differed in observation counts and quality of data (N/A) values. -- This made it a daunting task to accumulate and aggregate the characteristics so that we could fit models on all of the parameters at once. -- Because of this we chose to work with each defining charachteristic and its associated CSV file separately.
+------------------------------------------------------------------------
+
+> - Each observation is a mean representation of all Veterans that fit the characteristics observed. For example: a Veteran from the Army, with pay-grade E5, High School pre-service educational level, ect, will be lumped into the same observation as all other Veterans with those characteristics, from which the mean earnings and count of veterans who have those attributed is stated.
+
+> - This leads to a small observation count. Some CSVs ranged up the four digit count, but after data cleaning, some of our data sets came down to less than 100 observations.
+
+> - Because of this, we needed to take into account that high variance in our coefficient estimates were likely.
+
+------------------------------------------------------------------------
+
+> - The data was separated into different CSV files by defining characteristic (i.e. pay-grade, industry, education, race, age) with no fully aggregated data set.
+
+> - CSV files differed in observation counts and quality of data (N/A) values.
+
+> - This made it a daunting task to accumulate and aggregate the characteristics so that we could fit models on all of the parameters at once.
+> - Because of this we chose to work with each defining characteristic and its associated CSV file separately.
 
 ## Impact of educational level at the time of enlistment on post-service earnings
 
-## Post Service Earnings by Rank Achived
+## Post Service Earnings by Rank Achieved
 
 ## Where do Veterans Tend to Work Post Service?
 
