@@ -13,7 +13,7 @@ knitr::opts_chunk$set(echo = TRUE)
 
 > By Mi Zheng, Roman Mumford, Lucas Hartney and Alejandro Lopez
 
-## Purpose and Description
+## Purpose and Description {data-background="DSCI445/Group_project/Veterans_employment/DSCI_445_background.jpg"}
 
 > The U.S. Census Bureau recently released a new experimental aggregation of statistics for all branches of the United Stated Millitary. (VEO) Veterans Employment Outcomes provides earnings and employment statistics for veterans from 2002-2022. This data aggregated the mean values for several charachteristics of veterans who fit the buckets of the charachteristics.
 
