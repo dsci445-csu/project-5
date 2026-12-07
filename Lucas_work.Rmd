@@ -103,18 +103,24 @@ y10_plot
 ```{r}
 # Fitting linear models
 
+set.seed(445) #reproducibility
+## generate data
+x <- rnorm(100, 4, 1) # pick some x values
+y <- 0.5 + x + 2*x^2 + rnorm(100, 0, 2) # true relationship
+Paygrade_reduced_y1 <- data.frame(x = paygrade, y = y) # data frame of training data
+for (k in seq(2, 10, by = 2)) {
+ nearest_neighbor(mode = "regression", neighbors = k) |>
+ fit(y ~ x, data = Paygrade_reduced_y1) |>
+ augment(new_data = Paygrade_reduced_y1) |>
+ ggplot() +
+ geom_point(aes(x, y)) +
+ geom_line(aes(x, .pred), colour = "red") +
+ ggtitle(paste("KNN, k = ", k)) +
+ theme(text = element_text(size = 30)) -> p
 
-dat <- Paygrade_reduced_y1 |>
-  mutate(
-    
-    n_total  = y1_emp + y1_nonemp,
-    emp_rate = y1_emp / n_total
-  )
+ print(p)
+}
 
-
-fit_p50 <- lm(log(y1_p50_earnings) ~ paygrade, data = dat, weights = n_total)
-summary(fit_p50)
-confint(fit_p50)
 
 
 ```
@@ -122,12 +128,19 @@ confint(fit_p50)
 
 
 ```{r}
+
+# comments for the slides
+# Need to have all of the slides have a 
+
 # References
 
 
 
 ```
 
+```{r}
+
+```
 
 
 
