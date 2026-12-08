@@ -29,6 +29,7 @@ library(ggplot2)
 library(purrr)
 ```
 
+
 ## Purpose and Description
 
 > The U.S. Census Bureau recently released a new experimental aggregation of statistics from all branches of the United Stated Military. (VEO) Veterans Employment Outcomes provides earnings and employment statistics for veterans from 2002-2022. This data aggregates the mean values for several characteristics of veterans who fit the buckets of the characteristics.
@@ -47,9 +48,12 @@ library(purrr)
 
 ------------------------------------------------------------------------
 
+-- Data separated into different CSV files by defining characteristic (i.e. pay grade, industry, education, race, age) with no fully aggregated data set. -- CSV files differed in observation counts and quality of data (N/A) values. -- This made it a daunting task to accumulate and aggregate the characteristics so that we could fit models on all of the parameters at once. -- Because of this we chose to work with each defining characteristic and its associated CSV file separately.
+
 > - Each observation is a mean representation of all Veterans that fit the characteristics observed. For example: a Veteran from the Army, with pay-grade E5, High School pre-service educational level, ect, will be lumped into the same observation as all other Veterans with those characteristics, from which the mean earnings and count of veterans who have those attributed is stated.
 
 > - This leads to a small observation count. Some CSVs ranged up the four digit count, but after data cleaning, some of our data sets came down to less than 100 observations.
+
 
 > - Because of this, we needed to take into account that high variance in our coefficient estimates were likely.
 
@@ -361,6 +365,167 @@ paste("The Manufacturing industry most veterans who were in Air Force branch ser
 > - Random Forest model is the best model for predicting the type of industry most veterans with certain service branch and earnings 50th Percentile in year 1 post-service are likely to work in by one-year employment is Random Forest model.
 
 ## Does the branch you served in impact future earnings?
+
+
+```{r}
+### Data cleaning
+
+veo_paygrade <- read.csv("veo_paygrade.csv")
+
+paygrade_reduced <- veo_paygrade
+
+# Removes all observations that average across cohorts, branches, and pay grade (Removes 178 obs. 350 left)
+paygrade_reduced <- subset(paygrade_reduced, paygrade_reduced$svc != 0 & paygrade_reduced$cohort != 0 & paygrade_reduced$paygrade_level != "X")
+
+
+# Removes all status variables
+paygrade_reduced <- paygrade_reduced[, 1:20]
+
+
+# Transforms variables into factors when appropriate
+paygrade_reduced$svc <- as.factor(paygrade_reduced$svc)
+
+paygrade_reduced$cohort <- as.factor(paygrade_reduced$cohort)
+
+paygrade_reduced$paygrade <- as.factor(paygrade_reduced$paygrade)
+
+
+### Removes variables cohort_years and paygrade_level since all values are identical
+paygrade_reduced <- subset(paygrade_reduced, select = -c(cohort_years, paygrade_level))
+
+
+# Create separate data frames for each period of employment (1 year, 1 to 5 years, and 1 to 10 years), this is done both to look at the difference between each time period but also because the number of NA values increase as time progresses so I want to keep as much data as possible for as long as possible
+
+paygrade_reduced_y1 <- subset(paygrade_reduced, select = -c(y5_emp, y10_emp, y5_nonemp, y10_nonemp, y5_p25_earnings, y10_p25_earnings, y5_p50_earnings, y10_p50_earnings, y5_p75_earnings, y10_p75_earnings))
+
+paygrade_reduced_y5 <- subset(paygrade_reduced, select = -c(y10_emp, y10_nonemp, y10_p25_earnings,  y10_p50_earnings, y10_p75_earnings))
+
+paygrade_reduced_y10 <- paygrade_reduced
+
+
+# Remove all NA values
+
+paygrade_reduced_y1 <- na.exclude(paygrade_reduced_y1)     # Excludes 19 NA's, 331 obs. left
+paygrade_reduced_y5 <- na.exclude(paygrade_reduced_y5)     # Excludes 85 NA's, 265 obs. left
+paygrade_reduced_y10 <- na.exclude(paygrade_reduced_y10)   # Excludes 184 NA's, 166 obs. left
+
+
+### Models
+
+model_y1_p25_full <- lm(y1_p25_earnings ~ svc + cohort + paygrade, data = paygrade_reduced_y1)
+model_y1_p25_reduced <- lm(y1_p25_earnings ~ cohort + paygrade, data = paygrade_reduced_y1)
+
+model_y1_p50_full <- lm(y1_p50_earnings ~ svc + cohort + paygrade, data = paygrade_reduced_y1)
+model_y1_p50_reduced <- lm(y1_p50_earnings ~ cohort + paygrade, data = paygrade_reduced_y1)
+
+model_y1_p75_full <- lm(y1_p75_earnings ~ svc + cohort + paygrade, data = paygrade_reduced_y1)
+model_y1_p75_reduced <- lm(y1_p75_earnings ~ cohort + paygrade, data = paygrade_reduced_y1)
+
+
+model_y5_p25_full <- lm(y5_p25_earnings ~ svc + cohort + paygrade, data = paygrade_reduced_y5)
+model_y5_p25_reduced <- lm(y5_p25_earnings ~ cohort + paygrade, data = paygrade_reduced_y5)
+
+model_y5_p50_full <- lm(y5_p50_earnings ~ svc + cohort + paygrade, data = paygrade_reduced_y5)
+model_y5_p50_reduced <- lm(y5_p50_earnings ~ cohort + paygrade, data = paygrade_reduced_y5)
+
+model_y5_p75_full <- lm(y5_p75_earnings ~ svc + cohort + paygrade, data = paygrade_reduced_y5)
+model_y5_p75_reduced <- lm(y5_p75_earnings ~ cohort + paygrade, data = paygrade_reduced_y5)
+
+
+model_y10_p25_full <- lm(y10_p25_earnings ~ svc + cohort + paygrade, data = paygrade_reduced_y10)
+model_y10_p25_reduced <- lm(y10_p25_earnings ~ cohort + paygrade, data = paygrade_reduced_y10)
+
+model_y10_p50_full <- lm(y10_p50_earnings ~ svc + cohort + paygrade, data = paygrade_reduced_y10)
+model_y10_p50_reduced <- lm(y10_p50_earnings ~ cohort + paygrade, data = paygrade_reduced_y10)
+
+model_y10_p75_full <- lm(y10_p75_earnings ~ svc + cohort + paygrade, data = paygrade_reduced_y10)
+model_y10_p75_reduced <- lm(y10_p75_earnings ~ cohort + paygrade, data = paygrade_reduced_y10)
+
+
+
+### ANOVA Tests
+
+anova_y1_p25 <- anova(model_y1_p25_reduced, model_y1_p25_full)
+anova_y1_p50 <- anova(model_y1_p50_reduced, model_y1_p50_full)
+anova_y1_p75 <- anova(model_y1_p75_reduced, model_y1_p75_full)
+
+anova_y5_p25 <- anova(model_y5_p25_reduced, model_y5_p25_full)
+anova_y5_p50 <- anova(model_y5_p50_reduced, model_y5_p50_full)
+anova_y5_p75 <- anova(model_y5_p75_reduced, model_y5_p75_full)
+
+anova_y10_p25 <- anova(model_y10_p25_reduced, model_y10_p25_full)
+anova_y10_p50 <- anova(model_y10_p50_reduced, model_y10_p50_full)
+anova_y10_p75 <- anova(model_y10_p75_reduced, model_y10_p75_full)
+
+
+### Graphs
+
+# This section must stay in the order that it is in now as I changed the values of some of the variables after the graph. 
+
+model_list <- list(model_y1_p25_full,
+                   model_y1_p50_full,
+                   model_y1_p75_full,
+                   model_y5_p25_full,
+                   model_y5_p50_full,
+                   model_y5_p75_full,
+                   model_y10_p25_full,
+                   model_y10_p50_full,
+                   model_y10_p75_full)
+
+exp_values <- map_dfr(model_list, function(model) {
+
+  coefs <- coef(model)
+
+  data.frame(
+    level = c("Army", "Coast Guard", "Air Force", "Marines", "Navy"),
+    adjusted_value = c(
+      coefs["(Intercept)"],
+      coefs["(Intercept)"] + coefs["svcC"],
+      coefs["(Intercept)"] + coefs["svcF"],
+      coefs["(Intercept)"] + coefs["svcM"],
+      coefs["(Intercept)"] + coefs["svcN"]
+    )
+  )
+
+}, .id = "model")
+
+
+
+
+
+ggplot(exp_values,
+       aes(x = model,
+           y = adjusted_value,
+           color = level,
+           group = level
+           )) +
+  geom_point() +
+  geom_line() +
+  theme_bw() +
+  xlab("Models (1-3: Year 1,   4-6: Year 5,   7-9: Year 10)") +
+  ylab("Expected Value")
+
+exp_values$model <- replace(exp_values$model, exp_values$model == 1, "Year 1")
+exp_values$model <- replace(exp_values$model, exp_values$model == 2, "Year 1")
+exp_values$model <- replace(exp_values$model, exp_values$model == 3, "Year 1")
+exp_values$model <- replace(exp_values$model, exp_values$model == 4, "Year 5")
+exp_values$model <- replace(exp_values$model, exp_values$model == 5, "Year 5")
+exp_values$model <- replace(exp_values$model, exp_values$model == 6, "Year 5")
+exp_values$model <- replace(exp_values$model, exp_values$model == 7, "Year 10")
+exp_values$model <- replace(exp_values$model, exp_values$model == 8, "Year 10")
+exp_values$model <- replace(exp_values$model, exp_values$model == 9, "Year 10")
+
+exp_values$model <- as.factor(exp_values$model)
+exp_values$level <- as.factor(exp_values$level)
+
+branch_paygrade_table <- exp_values %>%
+  group_by(level) %>%
+  summarise(`Averaged Percentiles` = mean(adjusted_value)) %>%
+  arrange(desc(`Averaged Percentiles`))
+
+branch_paygrade_table
+```
+
 
 ## References
 
