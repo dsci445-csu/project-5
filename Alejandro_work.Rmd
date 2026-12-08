@@ -23,7 +23,7 @@ output: pdf_document
 > Each response variable will have it's own models fit
 
 | Name | Description |
-|:---|:--:|
+|:-----------------------------------|:----------------------------------:|
 | y_1_earnings | Average earnings among Veterans of all earning percentiles in year 1 of post-service. |
 | y_5_earnings | Average earnings among Veterans of all earning percentiles in year 5 of post-service. |
 | y_10_earnings | Average earnings among Veterans of all earning percentiles in year 5 of post-service. |
@@ -31,7 +31,7 @@ output: pdf_document
 - Predictor Parameters:
 
 | Name | Description | Categories |
-|:---|:--:|:--:|
+|:-----------------------|:----------------------:|:----------------------:|
 | svc | Categorical representation of the service branch served in | A:Army, C:Coast Guard, F:Air Force, M: Marine Corps, N: Navy |
 | cohort | Categorical representation of the year the cohort started serving in the US military | 2002 through 2020 |
 | cohort_years | Binary Categorical representation of if the cohort served for 4 or 20 years | 4 or 20 |
@@ -355,5 +355,52 @@ collect_metrics(k_fold_results_slr) |>
 final_fit_slr <- last_fit(slr_y1_workflow, split = initial_split_year_1)
 
 collect_metrics(final_fit_slr)
+
+```
+
+```{r}
+
+
+ridge_earnings_spec <- linear_reg(mixture = 0, penalty = tune()) |> 
+  set_mode("regression") |> 
+  set_engine("glmnet")
+
+ridge_y1_earnins_recipe <- recipe(y1_earnings ~ ., data = veo_education_data_year_1) |> 
+  step_novel(all_nominal_predictors()) |> 
+  step_unknown(all_nominal_predictors()) |> 
+  step_dummy(all_nominal_predictors()) |> 
+  step_zv(all_predictors()) |> 
+  step_normalize(all_numeric_predictors())
+
+ridge_wf_y1_earnings <- workflow() |> 
+  add_recipe(ridge_y1_earnins_recipe) |> 
+  add_model(ridge_earnings_spec)
+
+lambdas_for_ridge <- tibble(penalty = 10^seq(-5,3, length.out = 100))
+
+ridge_resampling_earnings_y1 <- tune_grid(
+  ridge_wf_y1_earnings,
+  resamples = ten_folds_year1,
+  grid = lambdas_for_ridge,
+  metrics = metric_set(rmse)
+)
+
+collect_metrics(ridge_resampling_earnings_y1)
+
+best_ridge_y1_earnings <- select_best(ridge_resampling_earnings_y1, metric = "rmse")
+
+best_ridge_y1_earnings_wf <- ridge_wf_y1_earnings |> finalize_workflow(best_ridge_y1_earnings)
+
+y1_earnings_ridge_fit <- best_ridge_y1_earnings_wf |>
+  fit(data = year1_training)
+
+y1_earnings_test_predictions <- predict(y1_earnings_ridge_fit, new_data = year1_test) |> 
+  bind_cols(year1_test |> select(y1_earnings))
+
+y1_earnings_test_predictions |> 
+  rmse(truth = y1_earnings, estimate = .pred)
+```
+
+```{r}
 
 ```
