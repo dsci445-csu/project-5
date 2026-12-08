@@ -17,6 +17,7 @@ library(tidymodels)
 library(dplyr)
 library(ggplot2)
 library(purrr)
+library(tidyr)
 ```
 
 
@@ -145,7 +146,16 @@ model_y10_p50_reduced <- lm(y10_p50_earnings ~ cohort + paygrade, data = paygrad
 model_y10_p75_full <- lm(y10_p75_earnings ~ svc + cohort + paygrade, data = paygrade_reduced_y10)
 model_y10_p75_reduced <- lm(y10_p75_earnings ~ cohort + paygrade, data = paygrade_reduced_y10)
 
+### Testing model assumptions
 
+par(mfrow = c(2, 2))
+plot(model_y1_p50_full)
+
+par(mfrow = c(2, 2))
+plot(model_y5_p50_full)
+
+par(mfrow = c(2, 2))
+plot(model_y10_p50_full)
 
 ### ANOVA Tests
 
@@ -227,9 +237,19 @@ exp_values$model <- as.factor(exp_values$model)
 exp_values$level <- as.factor(exp_values$level)
 
 branch_paygrade_table <- exp_values %>%
-  group_by(level) %>%
-  summarise(`Averaged Percentiles` = mean(adjusted_value)) %>%
-  arrange(desc(`Averaged Percentiles`))
+  group_by(level, model) %>%
+  mutate(percentile = recode(
+    row_number(),
+    `1` = 25,
+    `2` = 50,
+    `3` = 75
+  )) %>%
+  ungroup() %>%
+  pivot_wider(
+    names_from = level,
+    values_from = adjusted_value
+  ) %>%
+  kable(digits = 2)
 
 branch_paygrade_table
 
