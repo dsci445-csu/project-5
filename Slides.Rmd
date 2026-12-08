@@ -366,8 +366,9 @@ paste("The Manufacturing industry most veterans who were in Air Force branch ser
 
 ## Does the branch you served in impact future earnings?
 
+> - The method the that I used to answer this question was a series of full and reduced models for each combination of years and percentile earnings. The full model was in the form of `year X percentile XX income ~ svc + cohort + paygrade`, while the reduced model I removed the svc variable corresponding to what branch of the military that group of veterans belonged to. I then compared all of them against their reduced models using anova tables while giving their p-values in the table below. As seen all of them have p_values well below .05 so branch of the military does have a significant relationship with future income.   
 
-```{r}
+```{r include =FALSE}
 ### Data cleaning
 
 veo_paygrade <- read.csv("veo_paygrade.csv")
@@ -409,6 +410,9 @@ paygrade_reduced_y1 <- na.exclude(paygrade_reduced_y1)     # Excludes 19 NA's, 3
 paygrade_reduced_y5 <- na.exclude(paygrade_reduced_y5)     # Excludes 85 NA's, 265 obs. left
 paygrade_reduced_y10 <- na.exclude(paygrade_reduced_y10)   # Excludes 184 NA's, 166 obs. left
 
+```
+
+```{r echo=FALSE}
 
 ### Models
 
@@ -457,7 +461,24 @@ anova_y10_p25 <- anova(model_y10_p25_reduced, model_y10_p25_full)
 anova_y10_p50 <- anova(model_y10_p50_reduced, model_y10_p50_full)
 anova_y10_p75 <- anova(model_y10_p75_reduced, model_y10_p75_full)
 
+anova_results <- data.frame(
+  Year = c("1", "1", "1", "5", "5", "5", "10", "10", "10"),
+  Percentile = c("25", "50", "75", "25", "50", "75", "25", "50", "75"),
+  `P-values` = c(anova_y1_p25$`Pr(>F)`[2],
+               anova_y1_p50$`Pr(>F)`[2],
+               anova_y1_p75$`Pr(>F)`[2],
+               anova_y5_p25$`Pr(>F)`[2],
+               anova_y5_p50$`Pr(>F)`[2],
+               anova_y5_p75$`Pr(>F)`[2],
+               anova_y10_p25$`Pr(>F)`[2],
+               anova_y10_p50$`Pr(>F)`[2],
+               anova_y10_p75$`Pr(>F)`[2])
+)
 
+anova_results
+```
+
+```{r echo=FALSE}
 ### Graphs
 
 # This section must stay in the order that it is in now as I changed the values of some of the variables after the graph. 
@@ -490,9 +511,6 @@ exp_values <- map_dfr(model_list, function(model) {
 }, .id = "model")
 
 
-
-
-
 ggplot(exp_values,
        aes(x = model,
            y = adjusted_value,
@@ -503,7 +521,7 @@ ggplot(exp_values,
   geom_line() +
   theme_bw() +
   xlab("Models (1-3: Year 1,   4-6: Year 5,   7-9: Year 10)") +
-  ylab("Expected Value")
+  ylab("Expected Income")
 
 exp_values$model <- replace(exp_values$model, exp_values$model == 1, "Year 1")
 exp_values$model <- replace(exp_values$model, exp_values$model == 2, "Year 1")
