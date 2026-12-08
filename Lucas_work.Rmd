@@ -8,6 +8,7 @@ output: html_document
 ```{r}
 library(dplyr)
 library(tidymodels)
+library(ggplot2)
 
 ```
 
@@ -57,8 +58,6 @@ Does the rank achieved during military service impact post military earnings?
 ```{r}
 #plots
 
-library(ggplot2)
-
 y1_plot <- Paygrade_reduced_y1 %>%
   pivot_longer(
     cols = c(y1_p25_earnings, y1_p50_earnings, y1_p75_earnings),
@@ -103,23 +102,42 @@ y10_plot
 ```{r}
 # Fitting linear models
 
-set.seed(445) #reproducibility
-## generate data
-x <- rnorm(100, 4, 1) # pick some x values
-y <- 0.5 + x + 2*x^2 + rnorm(100, 0, 2) # true relationship
-Paygrade_reduced_y1 <- data.frame(x = paygrade, y = y) # data frame of training data
-for (k in seq(2, 10, by = 2)) {
- nearest_neighbor(mode = "regression", neighbors = k) |>
- fit(y ~ x, data = Paygrade_reduced_y1) |>
- augment(new_data = Paygrade_reduced_y1) |>
- ggplot() +
- geom_point(aes(x, y)) +
- geom_line(aes(x, .pred), colour = "red") +
- ggtitle(paste("KNN, k = ", k)) +
- theme(text = element_text(size = 30)) -> p
+library(dplyr)
+library(tidyr)
+library(ggplot2)
 
- print(p)
+make_earnings_plot <- function(data, yr, track = "E") {
+
+  d <- data |>
+    mutate(paygrade = as.character(paygrade)) |>
+    filter(grepl(paste0("^", track, "\\d+$"), paygrade)) |>   # e.g. E1..E9 only
+    mutate(grade_num = as.numeric(sub("^[A-Za-z]+", "", paygrade))) |>
+    pivot_longer(
+      cols = matches("_p(25|50|75)_earnings$"),
+      names_to = "percentile",
+      values_to = "value"
+    ) |>
+    mutate(percentile = sub("^y\\d+_(p\\d+)_earnings$", "\\1", percentile))
+
+  grade_breaks <- sort(unique(d$grade_num))
+
+  ggplot(d, aes(x = grade_num, y = value, color = percentile)) +
+    geom_jitter(width = 0.15, alpha = 0.35) +
+    geom_smooth(method = "lm", se = FALSE) +      # one regression line per percentile
+    scale_x_continuous(breaks = grade_breaks,
+                       labels = paste0(track, grade_breaks)) +
+    scale_y_continuous(labels = scales::dollar) +
+    labs(x = "Paygrade", y = "Earnings", color = "Percentile",
+         title = paste0("Year ", yr, " earnings by paygrade (", track, " grades)"))
 }
+
+y1_plot  <- make_earnings_plot(Paygrade_reduced_y1,  1)
+y5_plot  <- make_earnings_plot(Paygrade_reduced_y5,  5)
+y10_plot <- make_earnings_plot(Paygrade_reduced_y10, 10)
+
+y1_plot
+y5_plot
+y10_plot
 
 
 
@@ -134,13 +152,13 @@ for (k in seq(2, 10, by = 2)) {
 
 # References
 
+class(Paygrade_reduced_y1)
+names(Paygrade_reduced_y1)
+head(Paygrade_reduced_y1)
 
 
 ```
 
-```{r}
-
-```
 
 
 
