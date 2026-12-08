@@ -32,6 +32,7 @@ library(ggplot2)
 library(purrr)
 ```
 
+
 ## Purpose and Description
 
 > The U.S. Census Bureau recently released a new experimental aggregation of statistics from all branches of the United Stated Military. (VEO) Veterans Employment Outcomes provides earnings and employment statistics for veterans from 2002-2022. This data aggregates the mean values for several characteristics of veterans who fit the buckets of the characteristics.
@@ -50,31 +51,17 @@ library(purrr)
 
 ------------------------------------------------------------------------
 
-<<<<<<< HEAD
-> - The data is separated into different CSV files by defining characteristic (i.e. pay grade, industry, education, race, age) with no fully aggregated data set.
-
-> - CSV files differed in observation counts and quality of data (N/A) values.
-
-> - This made it a daunting task to accumulate and aggregate the characteristics so that we could fit models on all of the parameters at once.
-
-> - Because of this we chose to work with each defining characteristic and its associated CSV file separately.
-
-------------------------------------------------------------------------
-=======
 -- Data separated into different CSV files by defining characteristic (i.e. pay grade, industry, education, race, age) with no fully aggregated data set. -- CSV files differed in observation counts and quality of data (N/A) values.  
->>>>>>> 787145d (Various changes to ensure it looks good when presenting)
 
 > - Each observation is a mean representation of all Veterans that fit the characteristics observed. For example: a Veteran from the Army, with pay-grade E5, High School pre-service educational level, ect, will be lumped into the same observation as all other Veterans with those characteristics, from which the mean earnings and count of veterans who have those attributed is stated.
 
 > - This leads to a small observation count. Some CSVs ranged up the four digit count, but after data cleaning, some of our data sets came down to less than 100 observations.
 
+
 > - Because of this, we needed to take into account that high variance in our coefficient estimates were likely.
 
-## Where do Veterans tend to work after one-year of exiting their service?
+------------------------------------------------------------------------
 
-<<<<<<< HEAD
-> \- Parameters For Post-Service Employment Industry Analysis
-=======
 > - The data was separated into different CSV files by defining characteristic (i.e. pay-grade, industry, education, race, age) with no fully aggregated data set.
 
 > - CSV files differed in observation counts and quality of data (N/A) values.
@@ -85,17 +72,18 @@ library(purrr)
 
 
 ## Where do Veterans Tend to Work Post Service by one-year employment?
->>>>>>> 787145d (Various changes to ensure it looks good when presenting)
 
 | Response |                  Description                   |
 |:---------|:----------------------------------------------:|
 | industry | Industries in which veterans work post-service |
 
 | Predictor | Description | Categories |
-|:---|:--:|:--:|
+|:-----------------------|:----------------------:|:----------------------:|
 | svc | Categorical representation of the service branch served in | A:Army, C:Coast Guard, F:Air Force, M: Marine Corps, N: Navy |
 | y1_emp | Count of employed veterans in year 1 |  |
 | y1_p50_earnings | Earnings 50th Percentile in year 1 post-service |  |
+
+
 
 ```{r include=FALSE, echo=T}
 veteran_industry <- read.csv("veo_industry.csv")
@@ -139,13 +127,15 @@ industry_hire_count <- veteran_industry %>%
                       summarise(NumVeteranHired=sum(y1_emp))
 ```
 
-## Three Classification Models For Industry Response
 
-> - Before model fitting, we found that the industry in which the most Veterans work after one year of exiting the service is: Professional, Scientific and Technical Service. We did this directly through utilizing group_by and filtering functions. Then we fit the following models:
+## Three Classification Models For Industry Prediction
 
+> - Before prediction: We found that the industry that hires Veterans the most after one year of service is Professional, Scientific and Technical Service directy.
 > - Random Forest
 > - LDA
 > - Support Vector Machine
+
+
 
 ```{r include=F, echo=T}
 #Convert to factor 
@@ -169,13 +159,9 @@ ver_train <- training(ver_split)
 ver_test <- testing(ver_split)
 ```
 
-<<<<<<< HEAD
-## Random Forests model
-=======
 ------------------------------------------------------------------------
 
 ### Random Forests model {.smaller}
->>>>>>> 787145d (Various changes to ensure it looks good when presenting)
 
 ```{r include=F, echo=F}
 num_fold_cv <- trainControl(method="cv", number=10,
@@ -228,31 +214,6 @@ top_industry <- industry_summary %>%
                 arrange(desc(mean_probability))
 ```
 
-```{r include=T, echo=F}
-
-impurity_importance_df <- varImp(ver_ranfor, scale = FALSE)$importance |> 
-  tibble::rownames_to_column("parameter")
-
-impurity_importance_df <- impurity_importance_df |> 
-  mutate(parameter = ifelse(startsWith(parameter, "svc"), "svc", parameter)) |> 
-  group_by(parameter) |> 
-  summarise(importance = sum(Overall), .groups = "drop") |> 
-  mutate(rel_importance = importance / max(importance) * 100)
-
-ggplot(impurity_importance_df, aes(x = reorder(parameter, rel_importance), y = rel_importance)) +
-  geom_col(fill = "steelblue")+
-  coord_flip() +
-  labs(
-    title = "Variable Importance in Random Forest",
-    x = "Parameter",
-    y = "Relative Importance (Impurity, max = 100, Gini)"
-  ) + 
-  theme_minimal(base_size = 11)
-
-```
-
-## Random Forest Subgroup Designation
-
 ```{r include = T, echo=F}
 ggplot(top_industry, aes(x = reorder(paste(svc, "| Tercile", y1_p50_income),
                                      mean_probability),
@@ -268,11 +229,6 @@ ggplot(top_industry, aes(x = reorder(paste(svc, "| Tercile", y1_p50_income),
   theme_minimal(base_size = 11)
 ```
 
-<<<<<<< HEAD
-The subgroup with the strongest predicted industry is: Service in the Army, with earnings in the top tercile of the 50 percentile earnings group. <!-- ## LDA model -->
-
-```{r include=F, echo=F}
-=======
 -- The Random Forest Model also shows the highest importance parameter is Professional, Scientific and Technical Service with a mean predicted probability of 34.2%
 
 ----------------------------------------------------
@@ -280,7 +236,6 @@ The subgroup with the strongest predicted industry is: Service in the Army, with
 ### LDA model {.smaller}
 
 ```{r include=T, echo=F, comment=""}
->>>>>>> 787145d (Various changes to ensure it looks good when presenting)
 set.seed(445)
 ver_lda <- train(
            industry~svc+y1_p50_earnings+y1_emp,
@@ -340,11 +295,6 @@ ggplot(top_lda_industry, aes(x = reorder(paste(svc, "| Tercile", y1_p50_lda_inco
 #paste("The federal goverment industry most veterans with most veterans who were in Coast Guard branch served in and #y1_p50_earnings are likely to work in by one-year emploment by prediction in LDA model.")
 ```
 
-<<<<<<< HEAD
-<!-- ## Support Vector Machine Model -->
-
-```{r include=F, echo=F}
-=======
 -- According to the LDA model veterans who were in the Coast Guard are predicted to most likely work for the Federal government.
 
 
@@ -353,7 +303,6 @@ ggplot(top_lda_industry, aes(x = reorder(paste(svc, "| Tercile", y1_p50_lda_inco
 ### Support Vector Machine Model {.smaller}
 
 ```{r include=T, echo=F, warning=FALSE, comment="", message=FALSE, results='hide'}
->>>>>>> 787145d (Various changes to ensure it looks good when presenting)
 set.seed(445)
 ver_svm_grid <- expand.grid(degree=3, scale=c(0.1, 1.0, 10),
                             C=c(0.3, 0.9, 1.5, 2.1))
@@ -426,18 +375,16 @@ ggplot(top_svm_industry, aes(x = reorder(paste(svc, "| Tercile", y1_p50_svm_inco
 ## How Do the Models Compare by RMSE?
 
 | Model | 10-fold-Accuracy | Test Accuracy | Test Error Rate | Type of Industry |
-|:---|:--:|:--:|:--:|:--:|
+|:--------------|:-------------:|:-------------:|:-------------:|:-------------:|
 | Random Forest | 57.35% | 56.36% | 43.64% | Professional, Scientific, Technical Services |
 | LDA | 35.67% | 30.24% | 69.76% | Federal Government |
 | SVM(Poly) | 34.45% | 31.27% | 68.73% | Manufacturing |
 
-> - Random Forest model is the best model for predicting the type of industry veterans may work in based on their service branch, count of full time working veterans and 50th Percentile earnings after one year of parting from their service term.
+> - Random Forest model is the best model for predicting the type of industry most veterans with certain service branch and earnings 50th Percentile in year 1 post-service are likely to work in by one-year employment is Random Forest model.
 
 ## Does the branch you served in impact future earnings?
 
-> - The method the that I used to answer this question was a series of full and reduced models for each combination of years and percentile earnings. The full model was in the form of `year X percentile XX income ~ svc + cohort + paygrade`, while the reduced model I removed the svc variable corresponding to what branch of the military that group of veterans belonged to. I then compared all of them against their reduced models using anova tables while giving their p-values in the table below. As seen all of them have p_values well below .05 so branch of the military does have a significant relationship with future income.
-
-------------------------------------------------------------------------
+> - The method the that I used to answer this question was a series of full and reduced models for each combination of years and percentile earnings. The full model was in the form of `year X percentile XX income ~ svc + cohort + paygrade`, while the reduced model I removed the svc variable corresponding to what branch of the military that group of veterans belonged to. I then compared all of them against their reduced models using anova tables while giving their p-values in the table below. As seen all of them have p_values well below .05 so branch of the military does have a significant relationship with future income.   
 
 -------------------------------------------------------------
 
@@ -551,11 +498,6 @@ anova_results <- data.frame(
 #anova_results
 ```
 
-<<<<<<< HEAD
-------------------------------------------------------------------------
-
-```{r echo=FALSE}
-=======
 | Year | Percentile | P-values | 
 |:-----|:-------:|:----------:|
 | 1 | 25 | 7.246e-15 |
@@ -571,7 +513,6 @@ anova_results <- data.frame(
 --------------------------------------------
 
 ```{r echo=FALSE, out.width="85%"}
->>>>>>> 787145d (Various changes to ensure it looks good when presenting)
 ### Graphs
 
 # This section must stay in the order that it is in now as I changed the values of some of the variables after the graph. 
@@ -641,17 +582,6 @@ branch_paygrade_table <- exp_values %>%
   pivot_wider(
     names_from = level,
     values_from = adjusted_value
-<<<<<<< HEAD
-  ) %>%
-  kable(digits = 2)
-```
-
-------------------------------------------------------------------------
-
-```{r include=T}
-branch_paygrade_table
-```
-=======
   ) 
 
 #branch_paygrade_table
@@ -670,7 +600,6 @@ branch_paygrade_table
 | 10 | 25 | 24253.17| 26536.06 | 29244.88 | 29940.02 | 26721.74 |
 | 10 | 50 | 35612.20| 39680.47 | 42511.06 | 43748.20 | 39497.06 |
 | 10 | 75 | 52560.38| 58534.47 | 60787.24 | 63221.53 | 57523.81 |
->>>>>>> 787145d (Various changes to ensure it looks good when presenting)
 
 ## References
 
