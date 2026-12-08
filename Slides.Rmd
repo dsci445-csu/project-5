@@ -2,7 +2,10 @@
 title: "Veterans Employment Outcomes Based On VEO US Census Data"
 author: "Alejandro Lopez, Lucas Hartney, Mi Zheng, Roman Mumford"
 date: "2026-12-03"
-output: ioslides_presentation
+output:
+  ioslides_presentation: default
+  slidy_presentation: default
+  beamer_presentation: default
 ---
 
 ```{r setup, include=FALSE}
@@ -47,6 +50,7 @@ library(purrr)
 
 ------------------------------------------------------------------------
 
+<<<<<<< HEAD
 > - The data is separated into different CSV files by defining characteristic (i.e. pay grade, industry, education, race, age) with no fully aggregated data set.
 
 > - CSV files differed in observation counts and quality of data (N/A) values.
@@ -56,6 +60,9 @@ library(purrr)
 > - Because of this we chose to work with each defining characteristic and its associated CSV file separately.
 
 ------------------------------------------------------------------------
+=======
+-- Data separated into different CSV files by defining characteristic (i.e. pay grade, industry, education, race, age) with no fully aggregated data set. -- CSV files differed in observation counts and quality of data (N/A) values.  
+>>>>>>> 787145d (Various changes to ensure it looks good when presenting)
 
 > - Each observation is a mean representation of all Veterans that fit the characteristics observed. For example: a Veteran from the Army, with pay-grade E5, High School pre-service educational level, ect, will be lumped into the same observation as all other Veterans with those characteristics, from which the mean earnings and count of veterans who have those attributed is stated.
 
@@ -65,7 +72,20 @@ library(purrr)
 
 ## Where do Veterans tend to work after one-year of exiting their service?
 
+<<<<<<< HEAD
 > \- Parameters For Post-Service Employment Industry Analysis
+=======
+> - The data was separated into different CSV files by defining characteristic (i.e. pay-grade, industry, education, race, age) with no fully aggregated data set.
+
+> - CSV files differed in observation counts and quality of data (N/A) values.
+
+> - This made it a daunting task to accumulate and aggregate the characteristics so that we could fit models on all of the parameters at once.
+> - Because of this we chose to work with each defining characteristic and its associated CSV file separately.
+
+
+
+## Where do Veterans Tend to Work Post Service by one-year employment?
+>>>>>>> 787145d (Various changes to ensure it looks good when presenting)
 
 | Response |                  Description                   |
 |:---------|:----------------------------------------------:|
@@ -149,7 +169,13 @@ ver_train <- training(ver_split)
 ver_test <- testing(ver_split)
 ```
 
+<<<<<<< HEAD
 ## Random Forests model
+=======
+------------------------------------------------------------------------
+
+### Random Forests model {.smaller}
+>>>>>>> 787145d (Various changes to ensure it looks good when presenting)
 
 ```{r include=F, echo=F}
 num_fold_cv <- trainControl(method="cv", number=10,
@@ -242,9 +268,19 @@ ggplot(top_industry, aes(x = reorder(paste(svc, "| Tercile", y1_p50_income),
   theme_minimal(base_size = 11)
 ```
 
+<<<<<<< HEAD
 The subgroup with the strongest predicted industry is: Service in the Army, with earnings in the top tercile of the 50 percentile earnings group. <!-- ## LDA model -->
 
 ```{r include=F, echo=F}
+=======
+-- The Random Forest Model also shows the highest importance parameter is Professional, Scientific and Technical Service with a mean predicted probability of 34.2%
+
+----------------------------------------------------
+
+### LDA model {.smaller}
+
+```{r include=T, echo=F, comment=""}
+>>>>>>> 787145d (Various changes to ensure it looks good when presenting)
 set.seed(445)
 ver_lda <- train(
            industry~svc+y1_p50_earnings+y1_emp,
@@ -261,9 +297,9 @@ ver_test_lda_accuracy <- mean(ver_test_lda_pred==ver_test$industry)*100
 ver_test_lda_error <- (1-ver_test_lda_accuracy/100)*100
 
 #Display accuracy and error rate
-cat(sprintf("The 10-fold cv accuracy is %.2f%% in LDA model.\n",max(ver_lda$results$Accuracy)*100))
-cat(sprintf("The testing accuracy is %.2f%% in LDA model.\n",ver_test_lda_accuracy))
-cat(sprintf("The testing error rate is %.2f%% in LDA model.\n",ver_test_lda_error))
+#cat(sprintf("The 10-fold cv accuracy is %.2f%% in LDA model.\n",max(ver_lda$results$Accuracy)*100))
+#cat(sprintf("The testing accuracy is %.2f%% in LDA model.\n",ver_test_lda_accuracy))
+#cat(sprintf("The testing error rate is %.2f%% in LDA model.\n",ver_test_lda_error))
 
 
 #Combine test characteristics and predicted probabilities
@@ -301,12 +337,23 @@ ggplot(top_lda_industry, aes(x = reorder(paste(svc, "| Tercile", y1_p50_lda_inco
     fill = "Top Industry"
   ) +
   theme_minimal(base_size = 11)
-paste("The federal goverment industry most veterans with most veterans who were in Coast Guard branch served in and y1_p50_earnings are likely to work in by one-year emploment by prediction in LDA model.")
+#paste("The federal goverment industry most veterans with most veterans who were in Coast Guard branch served in and #y1_p50_earnings are likely to work in by one-year emploment by prediction in LDA model.")
 ```
 
+<<<<<<< HEAD
 <!-- ## Support Vector Machine Model -->
 
 ```{r include=F, echo=F}
+=======
+-- According to the LDA model veterans who were in the Coast Guard are predicted to most likely work for the Federal government.
+
+
+-------------------------------------------------
+
+### Support Vector Machine Model {.smaller}
+
+```{r include=T, echo=F, warning=FALSE, comment="", message=FALSE, results='hide'}
+>>>>>>> 787145d (Various changes to ensure it looks good when presenting)
 set.seed(445)
 ver_svm_grid <- expand.grid(degree=3, scale=c(0.1, 1.0, 10),
                             C=c(0.3, 0.9, 1.5, 2.1))
@@ -318,6 +365,11 @@ ver_svm <- train(
            tuneGrid= ver_svm_grid
            )
 
+```
+
+``` {r include=T, echo=F, warning=FALSE, comment="", message=FALSE}
+set.seed(445)
+
 ver_test_svm_prob <- predict(ver_svm, newdata=ver_test, type="prob")
 ver_test_svm_pred <- predict(ver_svm, newdata=ver_test, type="raw")
 
@@ -326,10 +378,10 @@ ver_test_svm_accuracy <- mean(ver_test_svm_pred==ver_test$industry)*100
 ver_test_svm_error <- (1-ver_test_svm_accuracy/100)*100
 
 #Display accuracy and error rate
-cat(sprintf("The 10-fold cv accuracy is %.2f%% in SVM model.\n",max(ver_svm$results$Accuracy)*100))
-cat(sprintf("The testing accuracy is %.2f%% in SVM model.\n",ver_test_svm_accuracy))
-cat(sprintf("The testing error rate is %.2f%% in SVM model.\n",ver_test_svm_error))
-paste()
+#cat(sprintf("The 10-fold cv accuracy is %.2f%% in SVM model.\n",max(ver_svm$results$Accuracy)*100))
+#cat(sprintf("The testing accuracy is %.2f%% in SVM model.\n",ver_test_svm_accuracy))
+#cat(sprintf("The testing error rate is %.2f%% in SVM model.\n",ver_test_svm_error))
+#paste()
 
 #Combine test characteristics and predicted probabilities
 profile_svm_probs <- ver_test %>%
@@ -365,8 +417,11 @@ ggplot(top_svm_industry, aes(x = reorder(paste(svc, "| Tercile", y1_p50_svm_inco
     fill = "Top Industry"
   ) +
   theme_minimal(base_size = 11)
-paste("The Manufacturing industry most veterans who were in Air Force branch served in and y1_p50_earnings are likely to work in by prediction in SVM model.")
+#paste("The Manufacturing industry most veterans who were in Air Force branch served in and y1_p50_earnings are likely to #work in by prediction in SVM model.")
 ```
+
+-- According to the SVM model veterans who were in the Air Force were predicted to most likely work in the manufacturing industry. 
+
 
 ## How Do the Models Compare by RMSE?
 
@@ -383,6 +438,8 @@ paste("The Manufacturing industry most veterans who were in Air Force branch ser
 > - The method the that I used to answer this question was a series of full and reduced models for each combination of years and percentile earnings. The full model was in the form of `year X percentile XX income ~ svc + cohort + paygrade`, while the reduced model I removed the svc variable corresponding to what branch of the military that group of veterans belonged to. I then compared all of them against their reduced models using anova tables while giving their p-values in the table below. As seen all of them have p_values well below .05 so branch of the military does have a significant relationship with future income.
 
 ------------------------------------------------------------------------
+
+-------------------------------------------------------------
 
 ```{r include =FALSE}
 ### Data cleaning
@@ -491,12 +548,30 @@ anova_results <- data.frame(
                anova_y10_p75$`Pr(>F)`[2])
 )
 
-anova_results
+#anova_results
 ```
 
+<<<<<<< HEAD
 ------------------------------------------------------------------------
 
 ```{r echo=FALSE}
+=======
+| Year | Percentile | P-values | 
+|:-----|:-------:|:----------:|
+| 1 | 25 | 7.246e-15 |
+| 1 | 50 | 2.142e-19 |
+| 1 | 75 | 1.914e-22 |
+| 5 | 25 | 2.489e-16 |
+| 5 | 50 | 4.696e-20 |
+| 5 | 75 | 2.820e-21 |
+| 10 | 25 | 1.466e-15 |
+| 10 | 50 | 6.179e-20 |
+| 10 | 75 | 1.104e-18 |
+
+--------------------------------------------
+
+```{r echo=FALSE, out.width="85%"}
+>>>>>>> 787145d (Various changes to ensure it looks good when presenting)
 ### Graphs
 
 # This section must stay in the order that it is in now as I changed the values of some of the variables after the graph. 
@@ -566,6 +641,7 @@ branch_paygrade_table <- exp_values %>%
   pivot_wider(
     names_from = level,
     values_from = adjusted_value
+<<<<<<< HEAD
   ) %>%
   kable(digits = 2)
 ```
@@ -575,6 +651,26 @@ branch_paygrade_table <- exp_values %>%
 ```{r include=T}
 branch_paygrade_table
 ```
+=======
+  ) 
+
+#branch_paygrade_table
+```
+
+------------------------------------------------
+
+| Year | Percentile | Army | Coast Guard | Air Force | Marines | Navy |
+|:-----|:----------:|:----:|:-----------:|:---------:|:-------:|:----:|
+| 1 | 25 | 15532.62 | 16005.85 | 18915.19 | 17758.48 | 17981.91 |
+| 1 | 50 | 18944.23 | 20420.95 | 24752.23 | 22965.95 | 23177.66 |
+| 1 | 75 | 25421.81 | 25877.47 | 32967.10 | 30714.53 | 30481.95 |
+| 5 | 25 | 20971.20 | 22544.15 | 25144.77 | 24748.70 | 23293.34 |
+| 5 | 50 | 28953.27 | 32324.24 | 35085.77 | 34892.91 | 32811.66 |
+| 5 | 75 | 41002.38 | 45182.82 | 48792.91 | 48807.38 | 45935.23 |
+| 10 | 25 | 24253.17| 26536.06 | 29244.88 | 29940.02 | 26721.74 |
+| 10 | 50 | 35612.20| 39680.47 | 42511.06 | 43748.20 | 39497.06 |
+| 10 | 75 | 52560.38| 58534.47 | 60787.24 | 63221.53 | 57523.81 |
+>>>>>>> 787145d (Various changes to ensure it looks good when presenting)
 
 ## References
 
