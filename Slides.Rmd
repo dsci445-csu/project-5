@@ -62,25 +62,23 @@ library(purrr)
 > - This made it a daunting task to accumulate and aggregate the characteristics so that we could fit models on all of the parameters at once.
 > - Because of this we chose to work with each defining characteristic and its associated CSV file separately.
 
-## Where do Veterans Tend to Work Post Service by one-year employment(1)?
+------------------------------------------------------------------------
 
-- Response Parameter:
+## Where do Veterans Tend to Work Post Service by one-year employment?
 
-| Name     |                  Description                   |
+| Response |                  Description                   |
 |:---------|:----------------------------------------------:|
 | industry | Industries in which veterans work post-service |
 
-- Predictor Parameters:
-
-| Name | Description | Categories |
-|:---|:--:|:--:|
+| Predictor | Description | Categories |
+|:-----------------------|:----------------------:|:----------------------:|
 | svc | Categorical representation of the service branch served in | A:Army, C:Coast Guard, F:Air Force, M: Marine Corps, N: Navy |
 | y1_emp | Count of employed veterans in year 1 |  |
 | y1_p50_earnings | Earnings 50th Percentile in year 1 post-service |  |
 
-Getting type of industry hire veteran the most group by industry and count the sum of y1_emp directly without prediction first.
 
-```{r include=FALSE}
+
+```{r include=FALSE, echo=T}
 veteran_industry <- read.csv("veo_industry.csv")
 veteran_industry <- veteran_industry %>% filter(cohort!=0)
 
@@ -120,18 +118,19 @@ veteran_industry <- veteran_industry %>%
 industry_hire_count <- veteran_industry %>%
                       group_by(industry) %>%
                       summarise(NumVeteranHired=sum(y1_emp))
-industry_hire_count
-industry_hire_most <- industry_hire_count %>%
-                      slice_max(NumVeteranHired)
-paste("The type of industry hired veteran most is", industry_hire_most$industry)
 ```
 
 
-## Where do Veterans Tend to Work Post Service by one-year employment(2)?
+## Three Classification Models For Industry Prediction
 
-> Prediction by Classification Model: fit Random Forest model, LDA model and SVM model with industry as response svc, y1_p50_earnings, and y1_emp as predictors.
+> - Before prediction: We found that the industry that hires Veterans the most after one year of service is Professional, Scientific and Technical Service directy.
+> - Random Forest
+> - LDA
+> - Support Vector Machine
 
-```{r include = FALSE}
+
+
+```{r include=F, echo=T}
 #Convert to factor 
 ind_fac <- as.factor(veteran_industry$industry)
 orig_levels <- levels(ind_fac)
@@ -153,8 +152,11 @@ ver_train <- training(ver_split)
 ver_test <- testing(ver_split)
 ```
 
-Random Forests model
-```{r include=FALSE}
+------------------------------------------------------------------------
+
+### Random Forests model
+
+```{r include=F, echo=F}
 num_fold_cv <- trainControl(method="cv", number=10,
                             classProbs=TRUE, allowParallel = TRUE)
 set.seed(445)
@@ -203,6 +205,9 @@ top_industry <- industry_summary %>%
                 slice_max(order_by = mean_probability, n = 1, with_ties = FALSE) %>%
                 ungroup() %>%
                 arrange(desc(mean_probability))
+```
+
+```{r include = T, echo=F}
 ggplot(top_industry, aes(x = reorder(paste(svc, "| Tercile", y1_p50_income),
                                      mean_probability),
                        y = mean_probability,
@@ -215,11 +220,13 @@ ggplot(top_industry, aes(x = reorder(paste(svc, "| Tercile", y1_p50_income),
     fill = "Top Industry"
   ) +
   theme_minimal(base_size = 11)
-paste("The Professional, Scientific, and Technical Sevices industry most veterans who were in Army with group by svc and y1_p50_earnings are likely to work in by one-year emploment by prediction in Random model.")
 ```
 
-LDA model
-```{r include=FALSE}
+> - The Random Forest Model also shows the highest importance parameter is Professional, Scientific and Technical Service with a mean predicted probability of 34.2%
+
+### LDA model
+
+```{r include=T, echo=F}
 set.seed(445)
 ver_lda <- train(
            industry~svc+y1_p50_earnings+y1_emp,
@@ -279,8 +286,9 @@ ggplot(top_lda_industry, aes(x = reorder(paste(svc, "| Tercile", y1_p50_lda_inco
 paste("The federal goverment industry most veterans with most veterans who were in Coast Guard branch served in and y1_p50_earnings are likely to work in by one-year emploment by prediction in LDA model.")
 ```
 
-SVM model
-```{r include=FALSE}
+### Support Vector Machine Model
+
+```{r include=T, echo=F}
 set.seed(445)
 ver_svm_grid <- expand.grid(degree=3, scale=c(0.1, 1.0, 10),
                             C=c(0.3, 0.9, 1.5, 2.1))
@@ -342,18 +350,18 @@ ggplot(top_svm_industry, aes(x = reorder(paste(svc, "| Tercile", y1_p50_svm_inco
 paste("The Manufacturing industry most veterans who were in Air Force branch served in and y1_p50_earnings are likely to work in by prediction in SVM model.")
 ```
 
-## Where do Veterans Tend to Work Post Service by one-year employment(3)?
+## How Do the Models Compare by RMSE?
 
 | Model | 10-fold-Accuracy | Test Accuracy | Test Error Rate | Type of Industry |
-|:---|:--:|:--:|:--:|:--:|
+|:--------------|:-------------:|:-------------:|:-------------:|:-------------:|
 | Random Forest | 57.35% | 56.36% | 43.64% | Professional, Scientific, Technical Services |
 | LDA | 35.67% | 30.24% | 69.76% | Federal Government |
 | SVM(Poly) | 34.45% | 31.27% | 68.73% | Manufacturing |
 
-Random Forest model is the best model for predicting the type of industry most veterans with certain service branch and earnings 50th Percentile in year 1 post-service are likely to work in by one-year employment is Random Forest model.
+> - Random Forest model is the best model for predicting the type of industry most veterans with certain service branch and earnings 50th Percentile in year 1 post-service are likely to work in by one-year employment is Random Forest model.
 
 ## Does the branch you served in impact future earnings?
 
 ## References
 
-> - United States Center For Economic Studies Longitudinal Employer-Household Dynamics: https://lehd.ces.census.gov/data/veo_experimental.html#data-sources
+> - United States Center For Economic Studies Longitudinal Employer-Household Dynamics: <https://lehd.ces.census.gov/data/veo_experimental.html#data-sources>
