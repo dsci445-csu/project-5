@@ -519,9 +519,19 @@ exp_values$model <- as.factor(exp_values$model)
 exp_values$level <- as.factor(exp_values$level)
 
 branch_paygrade_table <- exp_values %>%
-  group_by(level) %>%
-  summarise(`Averaged Percentiles` = mean(adjusted_value)) %>%
-  arrange(desc(`Averaged Percentiles`))
+  group_by(level, model) %>%
+  mutate(percentile = recode(
+    row_number(),
+    `1` = 25,
+    `2` = 50,
+    `3` = 75
+  )) %>%
+  ungroup() %>%
+  pivot_wider(
+    names_from = level,
+    values_from = adjusted_value
+  ) %>%
+  kable(digits = 2)
 
 branch_paygrade_table
 ```
