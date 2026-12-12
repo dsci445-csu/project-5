@@ -18,6 +18,7 @@ library(dplyr)
 library(ggplot2)
 library(purrr)
 library(tidyr)
+library(kableExtra)
 ```
 
 
@@ -67,7 +68,21 @@ library(tidyr)
 
 Does the branch of the military have a significant impact on future earnings and does that impact increase or decrease as time passes (or as you change income percentiles)?
 
-```{r}
+1. Before fitting any models data cleanup must be undergone as there are a lot of aspects of the data set that will not be useful that need to be removed.
+
+> - Remove all observations that average across cohorts, branches, and pay grade (Removes 178 of 528 observations, 350 remain)
+
+> - Removes all status variables (dummy variables for each earnings variable that output a 1 when that row has data for that observation and -1 when it does not)
+
+> - Transforms svc (branch), cohort, and paygrade from characters and integers into factors
+
+> - Remove variables cohort years and paygrade level since all values are identical or aggregated 
+
+> - Create 3 separate data frames for each period of employment (1 year, 1 to 5 years, and 1 to 10 years), this is done both to look at the difference between each time period but also because the number of NA values increase as time progresses so I want to keep as much data as possible for as long as possible 
+
+> - Remove all NA values from the 3 separate data frames (Year 1 data frame contains 331 observations, year 5 contains 265, and year 10 contains 166)
+
+```{r echo=FALSE}
 
 ### Data cleaning
 
@@ -113,7 +128,11 @@ paygrade_reduced_y10 <- na.exclude(paygrade_reduced_y10)   # Excludes 184 NA's, 
 ```
 
 
-```{r}
+2. When fitting the models I decided to use a series of linear models in order to check the importance of the individual variable svc. The models took the form of 'Year # Percentile ## Earnings ~ svc + cohort + paygrade' with the year and percentile of the model changing between each year and percentile of earnings. I decided to fit a separate model for each percentile for each year to check if the effect that branch had on earning changed over the earnings range. After fitting those I made a reduced model for each one excluding the branch variable. 
+
+> - I then checked the assumptions for the models using diagnostic plots. I only checked the assumptions for the models for 'Year 1 Percentile 50', 'Year 5 Percentile 50', and 'Year 10 Percentile 50' as I believed that the other models would be similar enough to not have to worry about assumption violation if these three models worked. 
+
+```{r echo=FALSE}
 
 ### Models
 
@@ -145,17 +164,34 @@ model_y10_p50_reduced <- lm(y10_p50_earnings ~ cohort + paygrade, data = paygrad
 
 model_y10_p75_full <- lm(y10_p75_earnings ~ svc + cohort + paygrade, data = paygrade_reduced_y10)
 model_y10_p75_reduced <- lm(y10_p75_earnings ~ cohort + paygrade, data = paygrade_reduced_y10)
+```
 
+> - Diagnostic graphs for model 'Year 1 Percentile 50'
+
+```{r echo=FALSE}
 ### Testing model assumptions
 
 par(mfrow = c(2, 2))
 plot(model_y1_p50_full)
+```
 
+> - Diagnostic graphs for model 'Year 5 Percentile 50'
+
+```{r echo=FALSE}
 par(mfrow = c(2, 2))
 plot(model_y5_p50_full)
+```
 
+> - Diagnostic graphs for model 'Year 10 Percentile 50'
+
+```{r echo=FALSE}
 par(mfrow = c(2, 2))
 plot(model_y10_p50_full)
+```
+
+> - From all of the diagnostic plots while there are some slights violations in the assumptions I don't believe they are severe enough to cause any major problems.  
+
+```{r echo=FALSE}
 
 ### ANOVA Tests
 
@@ -171,10 +207,52 @@ anova_y10_p25 <- anova(model_y10_p25_reduced, model_y10_p25_full)
 anova_y10_p50 <- anova(model_y10_p50_reduced, model_y10_p50_full)
 anova_y10_p75 <- anova(model_y10_p75_reduced, model_y10_p75_full)
 
+anova_results <- data.frame(
+  Year = c("1", "1", "1", "5", "5", "5", "10", "10", "10"),
+  Percentile = c("25", "50", "75", "25", "50", "75", "25", "50", "75"),
+  `Test Statistic` = c(anova_y1_p25$`F`[2],
+               anova_y1_p50$`F`[2],
+               anova_y1_p75$`F`[2],
+               anova_y5_p25$`F`[2],
+               anova_y5_p50$`F`[2],
+               anova_y5_p75$`F`[2],
+               anova_y10_p25$`F`[2],
+               anova_y10_p50$`F`[2],
+               anova_y10_p75$`F`[2]),
+  `P-values` = c(anova_y1_p25$`Pr(>F)`[2],
+               anova_y1_p50$`Pr(>F)`[2],
+               anova_y1_p75$`Pr(>F)`[2],
+               anova_y5_p25$`Pr(>F)`[2],
+               anova_y5_p50$`Pr(>F)`[2],
+               anova_y5_p75$`Pr(>F)`[2],
+               anova_y10_p25$`Pr(>F)`[2],
+               anova_y10_p50$`Pr(>F)`[2],
+               anova_y10_p75$`Pr(>F)`[2])
+)
+
 ```
 
+-----------------------
 
-```{r}
+> - I then conducted an ANOVA test for each model comparing it to its reduced form and recorded the results in the table below. 
+
+| Year | Percentile | Test Statistic | P-values  |
+|:-----|:----------:|:--------------:|:---------:|
+| 1    |     25     |      20.29     | 7.246e-15 |
+| 1    |     50     |      27.24     | 2.142e-19 |
+| 1    |     75     |      32.17     | 1.914e-22 |
+| 5    |     25     |      23.26     | 2.489e-16 |
+| 5    |     50     |      29.49     | 4.696e-20 |
+| 5    |     75     |      31.63     | 2.820e-21 |
+| 10   |     25     |      24.35     | 1.466e-15 |
+| 10   |     50     |      33.38     | 6.179e-20 |
+| 10   |     75     |      30.67     | 1.104e-18 |
+
+> - One interesting observation that can be made when looking at the test statistic is that in years 1 and 5 as the earnings percentile increases so too does the importance of the branch of the military you are in, this makes sense as in the years immediately following someones military service the more you would expect their career to follow from or be similar to their previous career in the military. This trend does not continue into year 10 as branch is more important for percentile 50 earnings as compared to percentile 75 earnings, which also makes sense as the further in a career you get the more likely it will be different from where you started, hence branch having less of an effect on earnings. 
+
+3. The graph below displays the expected values for income (excluding the effects of paygrade and cohort, only accounts for the branch) broken up by branch and year. On the x-axis it is displaying the different years since military service (1, 5, 10) and on the y-axis is displayed the expected income, with the different lines representing the different branches of the military. 
+
+```{r echo=FALSE}
 
 ### Graphs
 
@@ -189,6 +267,10 @@ model_list <- list(model_y1_p25_full,
                    model_y10_p25_full,
                    model_y10_p50_full,
                    model_y10_p75_full)
+
+model_list_reduced <- list(model_y1_p50_full,
+                           model_y5_p50_full,
+                           model_y10_p50_full)
 
 exp_values <- map_dfr(model_list, function(model) {
 
@@ -207,11 +289,24 @@ exp_values <- map_dfr(model_list, function(model) {
 
 }, .id = "model")
 
+exp_values_reduced <- map_dfr(model_list_reduced, function(model) {
 
+  coefs <- coef(model)
 
+  data.frame(
+    level = c("Army", "Coast Guard", "Air Force", "Marines", "Navy"),
+    adjusted_value = c(
+      coefs["(Intercept)"],
+      coefs["(Intercept)"] + coefs["svcC"],
+      coefs["(Intercept)"] + coefs["svcF"],
+      coefs["(Intercept)"] + coefs["svcM"],
+      coefs["(Intercept)"] + coefs["svcN"]
+    )
+  )
 
+}, .id = "model")
 
-ggplot(exp_values,
+exp_values_graph <- ggplot(exp_values,
        aes(x = model,
            y = adjusted_value,
            color = level,
@@ -221,7 +316,29 @@ ggplot(exp_values,
   geom_line() +
   theme_bw() +
   xlab("Models (1-3: Year 1,   4-6: Year 5,   7-9: Year 10)") +
-  ylab("Expected Value")
+  ylab("Expected Income") +
+  ggtitle("Tracking percentile earnings across branches and time")
+
+exp_values_reduced$model <- replace(exp_values_reduced$model, exp_values_reduced$model == 1, "1")
+exp_values_reduced$model <- replace(exp_values_reduced$model, exp_values_reduced$model == 2, "5")
+exp_values_reduced$model <- replace(exp_values_reduced$model, exp_values_reduced$model == 3, "10")
+
+exp_values_reduced$model <- factor(exp_values_reduced$model, levels = c("1", "5", "10"))
+
+exp_values_reduced_graph <- ggplot(exp_values_reduced,
+       aes(x = model,
+           y = adjusted_value,
+           color = level,
+           group = level
+           )) +
+  geom_point() +
+  geom_line() +
+  theme_bw() +
+  xlab("Year") +
+  ylab("Expected Income (50th percentile)") +
+  ggtitle("Tracking earnings across branches and time")
+
+exp_values_reduced_graph
 
 exp_values$model <- replace(exp_values$model, exp_values$model == 1, "Year 1")
 exp_values$model <- replace(exp_values$model, exp_values$model == 2, "Year 1")
@@ -251,11 +368,21 @@ branch_paygrade_table <- exp_values %>%
   ) %>%
   kable(digits = 2)
 
-branch_paygrade_table
 
 ```
 
+> - This table shows numbers from the graph above while also showing the values for percentiles 25 and 75.  
 
-
+| Year | Percentile |   Army   | Coast Guard | Air Force | Marines  |   Navy   |
+|:-----|:----------:|:--------:|:-----------:|:---------:|:--------:|:--------:|
+| 1    |     25     | 15532.62 |  16005.85   | 18915.19  | 17758.48 | 17981.91 |
+| 1    |     50     | 18944.23 |  20420.95   | 24752.23  | 22965.95 | 23177.66 |
+| 1    |     75     | 25421.81 |  25877.47   | 32967.10  | 30714.53 | 30481.95 |
+| 5    |     25     | 20971.20 |  22544.15   | 25144.77  | 24748.70 | 23293.34 |
+| 5    |     50     | 28953.27 |  32324.24   | 35085.77  | 34892.91 | 32811.66 |
+| 5    |     75     | 41002.38 |  45182.82   | 48792.91  | 48807.38 | 45935.23 |
+| 10   |     25     | 24253.17 |  26536.06   | 29244.88  | 29940.02 | 26721.74 |
+| 10   |     50     | 35612.20 |  39680.47   | 42511.06  | 43748.20 | 39497.06 |
+| 10   |     75     | 52560.38 |  58534.47   | 60787.24  | 63221.53 | 57523.81 |
 
 
