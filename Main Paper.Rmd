@@ -489,7 +489,7 @@ summary(lm_mlr_y10)
 
 ### Ridge Regression with all parameters for Year 1, Year 5 and Year 10
 
-```{r}
+```{r, include=F, echo=FALSE}
 ridge_earnings_spec <- linear_reg(mixture = 0, penalty = tune()) |> 
   set_mode("regression") |> 
   set_engine("glmnet")
@@ -531,7 +531,7 @@ y1_earnings_test_predictions |>
 
 ```
 
-```{r}
+```{r, include=F, echo=FALSE}
 
 ridge_y5_earnings_recipe <- recipe(y5_earnings ~ ., data = veo_education_data_year_5) |> 
   step_novel(all_nominal_predictors()) |> 
@@ -568,7 +568,7 @@ y5_earnings_test_predictions |>
 
 ```
 
-```{r}
+```{r, include=F, echo=FALSE}
 
 ridge_y10_earnings_recipe <- recipe(y10_earnings ~ ., data = veo_education_data_year_10) |> 
   step_novel(all_nominal_predictors()) |> 
@@ -607,14 +607,14 @@ y10_earnings_test_predictions |>
 
 Lucas:
 
-```{r}
+```{r, include=F, echo=FALSE}
 # loading all of the data in
 
 Paygrade <- read.csv("veo_paygrade.csv")
 
 ```
 
-```{r}
+```{r, include=F, echo=FALSE}
 # Preliminary work for the data
 
 summary(Paygrade)
@@ -645,7 +645,7 @@ Paygrade_reduced_y10 <- na.omit(Paygrade_reduced_y10) # 206 observations
 
 Does the rank achieved during military service impact post military earnings?
 
-```{r}
+```{r, include=F, echo=FALSE}
 #plots
 
 library(ggplot2)
@@ -724,7 +724,7 @@ Mi:
 
 > Read and clean data
 
-```{r}
+```{r, include=F, echo=FALSE}
 veteran_industry <- read.csv("veo_industry.csv")
 veteran_industry <- veteran_industry %>% filter(cohort!=0)
 
@@ -740,7 +740,7 @@ veteran_industry <- veteran_industry %>% filter(svc != "0")
 
 > Change the specific number of industry to specific industry name.
 
-```{r}
+```{r, include=F, echo=FALSE}
 veteran_industry <- veteran_industry %>%
                     mutate(industry=case_when(
                       industry == "11" ~ "Agriculture, Forestry, Fishing and Hunting",
@@ -770,7 +770,7 @@ veteran_industry <- veteran_industry %>%
 
 > After clean the data and rename the value for some columns, implement below code to get the type of industry hire veteran most directly
 
-```{r}
+```{r, include=F, echo=FALSE}
 industry_hire_count <- veteran_industry %>%
                       group_by(industry) %>%
                       summarise(NumVeteranHired=sum(y1_emp))
@@ -788,7 +788,7 @@ paste("The type of industry hired veteran most is", industry_hire_most$industry)
 
 > 1.  Split data into training data(70%) and testing data(30%)
 
-```{r}
+```{r, include=F, echo=FALSE}
 #Convert to factor 
 ind_fac <- as.factor(veteran_industry$industry)
 orig_levels <- levels(ind_fac)
@@ -814,7 +814,7 @@ ver_test <- testing(ver_split)
 
 Random Forests model
 
-```{r}
+```{r, include=F, echo=FALSE}
 num_fold_cv <- trainControl(method="cv", number=10,
                             classProbs=TRUE, allowParallel = TRUE)
 set.seed(445)
@@ -869,7 +869,7 @@ paste("The Professional, Scientific, and Technical Sevices industry most veteran
 
 Plot graph for the top industry in Random Forests model
 
-```{r}
+```{r, include=F, echo=FALSE}
 ggplot(top_industry, aes(x = reorder(paste(svc, "| Tercile", y1_p50_income),
                                      mean_probability),
                        y = mean_probability,
@@ -886,7 +886,7 @@ ggplot(top_industry, aes(x = reorder(paste(svc, "| Tercile", y1_p50_income),
 
 LDA model
 
-```{r}
+```{r, include=F, echo=FALSE}
 set.seed(445)
 ver_lda <- train(
            industry~svc+y1_p50_earnings+y1_emp,
@@ -935,7 +935,7 @@ paste("The federal goverment industry most veterans with most veterans who were 
 
 Plot graph for top industry in LDA model
 
-```{r}
+```{r, include=F, echo=FALSE}
 ggplot(top_lda_industry, aes(x = reorder(paste(svc, "| Tercile", y1_p50_lda_income), mean_probability),
                        y = mean_probability,
                        fill = industry)) +
@@ -953,7 +953,7 @@ ggplot(top_lda_industry, aes(x = reorder(paste(svc, "| Tercile", y1_p50_lda_inco
 
 SVM model
 
-```{r}
+```{r, include=F, echo=FALSE}
 set.seed(445)
 ver_svm_grid <- expand.grid(degree=3, scale=c(0.1, 1.0, 10),
                             C=c(0.3, 0.9, 1.5, 2.1))
@@ -1005,7 +1005,7 @@ paste("The Manufacturing industry most veterans who were in Air Force branch ser
 
 Plot graph for top industry in SVM model
 
-```{r}
+```{r, include=F, echo=FALSE}
 ggplot(top_svm_industry, aes(x = reorder(paste(svc, "| Tercile", y1_p50_svm_income), mean_probability),
                        y = mean_probability,
                        fill = industry)) + geom_col() + coord_flip() +
@@ -1029,7 +1029,7 @@ Roman:
 
 Does the branch of the military have a significant impact on future earnings and does that impact increase or decrease as time passes (or as you change income percentiles)?
 
-```{r}
+```{r, include=F, echo=FALSE}
 
 ### Data cleaning
 
@@ -1074,7 +1074,7 @@ paygrade_reduced_y10 <- na.exclude(paygrade_reduced_y10)   # Excludes 184 NA's, 
 
 ```
 
-```{r}
+```{r, include=F, echo=FALSE}
 
 ### Models
 
@@ -1125,7 +1125,7 @@ anova_y10_p75 <- anova(model_y10_p75_reduced, model_y10_p75_full)
 
 ```
 
-```{r}
+```{r, include=F, echo=FALSE}
 
 ### Graphs
 
