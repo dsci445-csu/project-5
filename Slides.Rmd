@@ -74,7 +74,7 @@ library(purrr)
 | industry | Industries in which veterans work post-service |
 
 | Predictor | Description | Categories |
-|:-----------------------|:----------------------:|:----------------------:|
+|:---|:--:|:--:|
 | svc | Categorical representation of the service branch served in | A:Army, C:Coast Guard, F:Air Force, M: Marine Corps, N: Navy |
 | y1_emp | Count of employed veterans in year 1 |  |
 | y1_p50_earnings | Earnings 50th Percentile in year 1 post-service |  |
@@ -364,7 +364,7 @@ ggplot(top_svm_industry, aes(x = reorder(paste(svc, "| Tercile", y1_p50_svm_inco
 ## How Do the Models Compare by RMSE?
 
 | Model | 10-fold-Accuracy | Test Accuracy | Test Error Rate | Type of Industry |
-|:--------------|:-------------:|:-------------:|:-------------:|:-------------:|
+|:---|:--:|:--:|:--:|:--:|
 | Random Forest | 57.35% | 56.36% | 43.64% | Professional, Scientific, Technical Services |
 | LDA | 35.67% | 30.24% | 69.76% | Federal Government |
 | SVM(Poly) | 34.45% | 31.27% | 68.73% | Manufacturing |

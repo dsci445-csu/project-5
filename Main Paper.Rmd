@@ -7,23 +7,57 @@ output: pdf_document
 
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo = TRUE)
+library(tidyverse) 
+library(knitr)
+library(tidymodels)
+library(pls)
+library(leaps)
+library(scales)
+library(dplyr)
+library(tidyr)
+library(discrim)
+library(readxl)
+library(rpart.plot)
+library(GGally)
+library(rsample)
+library(ISLR)
+library(caret)
+library(e1071)
+library(DataExplorer)
+library(ggplot2)
+library(purrr)
+library(vip)
 ```
 
-> NOTE: All descriptions applying to models and corresponding analysis to be completed before the presentation. Post presentation optimizing, editing and paper/model improvements will continue to be worked on till final submission due date.
+# Preface:
 
-Alejandro:
+> The United States Census Bureau created separate CSV files with defining characteristics. Each is compared against employment figures for honorably discharged veterans of each branch of the military. The tables are diverse in observation quantities and observation quality, so it is difficult to coalesce them all into a single data set. Because of this we chose to engage with the defining characteristics individually, and train our models with one defining characteristic as the predictor parameter of interest while working to improve the interpretation and prediction capacity of it's impact on the chosen response parameter.
 
-# Veterans Employment Outcomes Analysis: Education
+# Data Considerations
+
+1.  What nuances in how the parameters were gathered are important to consider?
+
+The biggest consideration in interpretation to consider with this data set, is that each observation is actually an aggregation from Veteran's who fit all of the characteristics. This means that we will not be able make predictions on an individual basis i.e for a individual veteran. But we should be able to capture and analyze the larger trends.
+
+2.  Based on how the data was collected, how do we need to adjust the interpretive statements we make from our models?
+
+We will address our results as general accumulations not reflecting any individual veteran. Additionally, the whole analysis is an exploratory statistical analysis. This means that we cannot make any arguments about causation, or definitively argue on the strength of associations.
+
+3.  Why it was not possible to join the data?
+
+It was not possible to assimilate the data from the multiple characteristic category csvs into one data-frame with all the characteristics. This is due to:
+
+- No unique identifier or key shared across the csv files that could be used to merge the files.
+
+- Within the VEO_data_notices released alongside the data a note is stated:
+
+  - "Economic outcomes are aggregated across time and veteran characteristic categories to provide statistics across broader groupings veterans (e.g. all cohorts, all branches of service). These aggregations are done independently within each table. Due to data quality suppressions and noise infusion, both earnings percentiles and count totals vary across tables for common groupings of veterans. We recommend count totals are used from tables with the finest cohort groupings to minimize the effect of these inconsistencies." Effectively this means that calculated values may differ from table to table even when all characteristics are correctly aligned. There is no way to coalesce all the csvs without access to querying the original database.
+
+## Veterans Employment Outcomes Analysis: Education
 
 > Main Question: What impact does the level of education at the time of enlistment have on post-service employment earnings?
 
 ------------------------------------------------------------------------
-
-## Initial Setup:
-
-### Preface:
-
-- The United States Census Bureau created separate CSV files with defining characteristics. Each is compared against employment figures for honorably discharged veterans of each branch of the military. The tables are diverse in observation quantities and observation quality, so it is difficult to coalesce them all into a single data set. Because of this we chose to engage with the defining characteristics individually, and train our models with one defining characteristic as the predictor parameter of interest while working to improve the interpretation and prediction capacity of it's impact on the chosen response parameter.
 
 ### Parameters Used For Education As A Predictor To Post-Service Employment
 
@@ -86,7 +120,7 @@ library(purrr)
 
 > 1.  All of the status_y columns should be removed as they only reflect a binary representation of wether data is available for that particular observation in it's respective column designation.
 
-```{r}
+```{r, include=F, echo=FALSE}
 
 veo_education_data <- read.csv("veo_edu.csv")
 
@@ -96,7 +130,7 @@ veo_education_data <- veo_education_data[1:19]
 
 > 2.  To get the average income of all income brackets, the earnings brackets have to be added and then divided by the amount of categories for each year.
 
-```{r}
+```{r, include=F, echo=FALSE}
 
 veo_education_data$y1_earnings <- (veo_education_data$y1_p25_earnings + veo_education_data$y1_p50_earnings + veo_education_data$y1_p75_earnings) / 3
 
@@ -107,7 +141,7 @@ veo_education_data$y10_earnings <- (veo_education_data$y10_p25_earnings + veo_ed
 
 > 3.  We can now drop the columns which represent the percentile earnings
 
-```{r}
+```{r, include=F, echo=FALSE}
 
 veo_education_data <- veo_education_data |> 
   select(-c(y1_p25_earnings, y1_p50_earnings, y1_p75_earnings, y5_p25_earnings, y5_p50_earnings, y5_p75_earnings, y10_p25_earnings, y10_p25_earnings, y10_p50_earnings, y10_p75_earnings))
@@ -116,7 +150,7 @@ veo_education_data <- veo_education_data |>
 
 > 4.  Next we need to remove the observations with "0"or "F0", as the value for categorical parameters. As these observations are defined as an aggregation of all categories. They are not distinct or unique.
 
-```{r}
+```{r, include=F, echo=FALSE}
 
 veo_education_data <- veo_education_data |> 
   filter(svc != "0") |> 
@@ -129,7 +163,7 @@ veo_education_data <- veo_education_data |>
 
 > 5.  We could look to drop the NA values but one aspect we noticed is that as the years increase from time after service, the amount of NA values increases significantly. If we drop the NA values now, it will reduce our total observation count substantially down to 52. Because of this, I belive that removing the y_10_nonemp predictor from our model fitting will serve to keep the observation count higher. Continuing on this though process, when we are analyzing for the year 1 earnings, year 5 and year 10 columns should be dropped. And when analyzing for year 5 earnings, the year 10 columns should be dropped. The thought process here is that future employment data should not be a predictor for past earnings.
 
-```{r}
+```{r, include=F, echo=FALSE}
 
 # We will let the model fitting process drop Na values automatically
 
@@ -150,7 +184,7 @@ veo_education_data_year_10 <- veo_education_data
 
 > 6.  Next we factorize the categorical columns
 
-```{r}
+```{r, include=F, echo=FALSE}
 
 veo_education_data_year_1 <- veo_education_data_year_1 |>
   mutate(across(where(is.character), as.factor))
@@ -177,7 +211,7 @@ veo_education_data_year_10$cohort_years <- as.factor(veo_education_data_year_10$
 
 > 7.  Training and Testing Split
 
-```{r}
+```{r, include=F, echo=FALSE}
 
 initial_split_year_1 <- veo_education_data_year_1 |> 
   drop_na() |> 
@@ -251,10 +285,6 @@ earnings_v_education_year_10
 
 > 3.  Is the question amenable to the parameters in this data set? Although it would help to be able to use all of the joint parameters of all of the data sets compiled by the US Census, the education CSV file we are using as our data set should be able to help us in analyzing some aspects of the veterans education's levels impact on post-service earnings.
 
-> 4.  What nuances in how the parameters were gathered are important to consider? In my mind, the biggest consideration in interpretation to consider with this data set, is that each observation is actually an aggregation from Veteran's who fit all of the characteristics. This means that we will not be able make predictions on an individual basis i.e for a individual veteran. But we should be able to capture and analyze the larger trends.
-
-> 5.  Based on how the data was collected, how do we need to adjust the interpretive statements we make from our models? As mentioned in the previous answer, we need to address our results as general accumulations not reflecting any individual veteran. Additionally, the whole analysis is an exploratory statistical analysis. This means that we cannot make any arguments about causation, or definitively argue on the strength of associations.
-
 ## Model Exploration and Fitting
 
 > Next let's start considering which models can help us both interpret and predict our earnings categories!
@@ -263,9 +293,7 @@ earnings_v_education_year_10
 
 > I'd like to start with a random forest Tree model, as I believe it can help visualize the associated strength of the parameters before tailoring other models later on. Although I will still extract the RMSE, I will not be utilizing 10-fold validation on this model type, as this model will mostly be utilized to check the preliminary strength of the predictor parameters.
 
-```{r}
-
-library(vip)
+```{r, include=F, echo=FALSE}
 
 random_forest_spec <- rand_forest(mtry = sqrt(.cols())) |> 
   set_engine("randomForest", importance = TRUE) |> 
@@ -292,7 +320,7 @@ Next I'll fit the same model for the 5 year and 10 year earnings.
 
 > Year 5 Earnings RF:
 
-```{r}
+```{r, include=F, echo=FALSE}
 
 random_forest_on_year_5 <- random_forest_spec |> 
   fit(y5_earnings ~ ., data = year5_training)
@@ -311,7 +339,7 @@ year_5_rf_RMSE
 
 > Year 10 Earnings RF:
 
-```{r}
+```{r, include=F, echo=FALSE}
 
 random_forest_on_year_10 <- random_forest_spec |> 
   fit(y10_earnings ~ ., data = year10_training)
@@ -338,7 +366,7 @@ year_10_rf_RMSE
 
 > 10-fold CV Setup:
 
-```{r}
+```{r, include=F, echo=FALSE}
 
 k = 10
 
@@ -350,7 +378,9 @@ ten_folds_year10 <- vfold_cv(year10_training, v = k)
 
 ```
 
-```{r}
+### SLR on Education For Year 1
+
+```{r, include=F, echo=FALSE}
 
 slr_earnings_spec <- linear_reg() |> 
   set_mode("regression") |>
@@ -379,26 +409,241 @@ lm_slr <- extract_fit_engine(slr_lm_wf)
 summary(lm_slr)
 ```
 
-> Unsurprisingly the Training RMSE for the Standard Linear Regression model with only education as the predictor has a higher value of \$6569.71, and the Test RMSE is even higher at \$9036.44. We also see that the $R^2$ only accounts for .5731 of the change in y_1 earnings. The estimated $\hat\beta_1$ for education levels are as follows: F1: General Educational Development (GED) Test: Reference, F2: High School Diploma: estimated positive mean difference of \$1497, F3: Some College or Higher: estimated positive mean difference of \$19,996, UN: Unknown: Estimated positive mean difference of \$7551.
+- Unsurprisingly the Training RMSE for the Standard Linear Regression model with only education as the predictor has a higher value of \$6871.91, and the Test RMSE is even higher at \$9036.44. We also see that the $R^2$ only accounts for .5856 of the change in y_1 earnings. The estimated $\hat\beta$ for education levels are as follows:
+
+| Coefficient   | Description                               | Value     |
+|---------------|-------------------------------------------|-----------|
+| $\hat\beta_0$ | Intercept                                 | \$40,602  |
+| $\hat\beta_1$ | F1: General Educational Development (GED) | Reference |
+| $\hat\beta_2$ | F2: High School Diploma                   | \$2,158   |
+| $\hat\beta_3$ | F3: Some College or Higher                | \$18818   |
+| $\hat\beta_4$ | F4: Unknown                               | \$4800    |
 
 > Ultimately, we would like to see the full picture of the parameters we can work with, while reducing our RMSE and being able to interpret the education parameter. As such the next models will look to include the full parameter set, while utilizing advanced techniques to reduce the variance of predictions.
 
-```{r}
+### MLR with all parameters
+
+```{r, include=F, echo=FALSE}
 
 
+mlr_earnings_spec <- linear_reg() |> 
+  set_mode("regression") |>
+  set_engine("lm")
+  
+mlr_y1_recipe <- recipe(y1_earnings ~ ., data = veo_education_data_year_1) |> 
+  step_unknown(all_nominal_predictors()) |> 
+  step_dummy(all_nominal_predictors()) |> 
+  step_zv(all_predictors())
+  
+mlr_y1_workflow <- workflow() |> 
+  add_model(mlr_earnings_spec) |> 
+  add_recipe(mlr_y1_recipe) 
+
+k_fold_results_mlr <- mlr_y1_workflow |> 
+  fit_resamples(resamples = ten_folds_year1) 
+
+collect_metrics(k_fold_results_mlr) |> 
+  kable()
+
+final_fit_mlr <- last_fit(mlr_y1_workflow, split = initial_split_year_1)
+
+collect_metrics(final_fit_mlr)
+
+mlr_lm_wf <- extract_workflow(final_fit_mlr) 
+
+lm_mlr <- extract_fit_engine(mlr_lm_wf)
+
+summary(lm_mlr)
+
+```
+
+```{r, include=F, echo=FALSE}
+  
+mlr_y5_recipe <- recipe(y5_earnings ~ ., data = veo_education_data_year_5) |> 
+  step_unknown(all_nominal_predictors()) |> 
+  step_dummy(all_nominal_predictors()) |> 
+  step_zv(all_predictors())
+  
+mlr_y5_workflow <- workflow() |> 
+  add_model(mlr_earnings_spec) |> 
+  add_recipe(mlr_y5_recipe) 
+
+k_fold_results_mlr <- mlr_y5_workflow |> 
+  fit_resamples(resamples = ten_folds_year5) 
+
+collect_metrics(k_fold_results_mlr) |> 
+  kable()
+
+final_fit_mlr_y5 <- last_fit(mlr_y5_workflow, split = initial_split_year_5)
+
+collect_metrics(final_fit_mlr_y5)
+
+mlr_lm_wf_y5 <- extract_workflow(final_fit_mlr_y5) 
+
+lm_mlr_y5 <- extract_fit_engine(mlr_lm_wf_y5)
+
+summary(lm_mlr_y5)
+
+```
+
+```{r, include=F, echo=FALSE}
+
+mlr_y10_recipe <- recipe(y10_earnings ~ ., data = veo_education_data_year_10) |> 
+  step_unknown(all_nominal_predictors()) |> 
+  step_dummy(all_nominal_predictors()) |> 
+  step_zv(all_predictors()) |> 
+  step_center(y1_earnings, y5_earnings) |> 
+  step_interact(terms = ~ y1_earnings:y5_earnings)
+  
+mlr_y10_workflow <- workflow() |> 
+  add_model(mlr_earnings_spec) |> 
+  add_recipe(mlr_y10_recipe) 
+
+k_fold_results_mlr <- mlr_y10_workflow |> 
+  fit_resamples(resamples = ten_folds_year10) 
+
+collect_metrics(k_fold_results_mlr) |> 
+  kable()
+
+final_fit_mlr_y10 <- last_fit(mlr_y10_workflow, split = initial_split_year_10)
+
+collect_metrics(final_fit_mlr_y10)
+
+mlr_lm_wf_y10 <- extract_workflow(final_fit_mlr_y10) 
+
+lm_mlr_y10 <- extract_fit_engine(mlr_lm_wf_y10)
+
+summary(lm_mlr_y10)
+```
+
+### Ridge Regression with all parameters for Year 1, Year 5 and Year 10
+
+```{r, include=F, echo=FALSE}
+ridge_earnings_spec <- linear_reg(mixture = 0, penalty = tune()) |> 
+  set_mode("regression") |> 
+  set_engine("glmnet")
+
+ridge_y1_earnins_recipe <- recipe(y1_earnings ~ ., data = veo_education_data_year_1) |> 
+  step_novel(all_nominal_predictors()) |> 
+  step_unknown(all_nominal_predictors()) |> 
+  step_dummy(all_nominal_predictors()) |> 
+  step_zv(all_predictors()) |> 
+  step_normalize(all_numeric_predictors())
+
+ridge_wf_y1_earnings <- workflow() |> 
+  add_recipe(ridge_y1_earnins_recipe) |> 
+  add_model(ridge_earnings_spec)
+
+lambdas_for_ridge <- tibble(penalty = 10^seq(-5,3, length.out = 100))
+
+ridge_resampling_earnings_y1 <- tune_grid(
+  ridge_wf_y1_earnings,
+  resamples = ten_folds_year1,
+  grid = lambdas_for_ridge,
+  metrics = metric_set(rmse)
+)
+
+collect_metrics(ridge_resampling_earnings_y1)
+
+best_ridge_y1_earnings <- select_best(ridge_resampling_earnings_y1, metric = "rmse")
+
+best_ridge_y1_earnings_wf <- ridge_wf_y1_earnings |> finalize_workflow(best_ridge_y1_earnings)
+
+y1_earnings_ridge_fit <- best_ridge_y1_earnings_wf |>
+  fit(data = year1_training)
+
+y1_earnings_test_predictions <- predict(y1_earnings_ridge_fit, new_data = year1_test) |> 
+  bind_cols(year1_test |> select(y1_earnings))
+
+y1_earnings_test_predictions |> 
+  rmse(truth = y1_earnings, estimate = .pred)
+
+```
+
+```{r, include=F, echo=FALSE}
+
+ridge_y5_earnings_recipe <- recipe(y5_earnings ~ ., data = veo_education_data_year_5) |> 
+  step_novel(all_nominal_predictors()) |> 
+  step_unknown(all_nominal_predictors()) |> 
+  step_dummy(all_nominal_predictors()) |> 
+  step_zv(all_predictors()) |> 
+  step_normalize(all_numeric_predictors())
+
+ridge_wf_y5_earnings <- workflow() |> 
+  add_recipe(ridge_y5_earnings_recipe) |> 
+  add_model(ridge_earnings_spec)
+
+ridge_resampling_earnings_y5 <- tune_grid(
+  ridge_wf_y5_earnings,
+  resamples = ten_folds_year5,
+  grid = lambdas_for_ridge,
+  metrics = metric_set(rmse)
+)
+
+collect_metrics(ridge_resampling_earnings_y5)
+
+best_ridge_y5_earnings <- select_best(ridge_resampling_earnings_y5, metric = "rmse")
+
+best_ridge_y5_earnings_wf <- ridge_wf_y5_earnings |> finalize_workflow(best_ridge_y5_earnings)
+
+y5_earnings_ridge_fit <- best_ridge_y5_earnings_wf |>
+  fit(data = year5_training)
+
+y5_earnings_test_predictions <- predict(y5_earnings_ridge_fit, new_data = year5_test) |> 
+  bind_cols(year5_test |> select(y5_earnings))
+
+y5_earnings_test_predictions |> 
+  rmse(truth = y5_earnings, estimate = .pred)
+
+```
+
+```{r, include=F, echo=FALSE}
+
+ridge_y10_earnings_recipe <- recipe(y10_earnings ~ ., data = veo_education_data_year_10) |> 
+  step_novel(all_nominal_predictors()) |> 
+  step_unknown(all_nominal_predictors()) |> 
+  step_dummy(all_nominal_predictors()) |> 
+  step_zv(all_predictors()) |> 
+  step_normalize(all_numeric_predictors())
+
+ridge_wf_y10_earnings <- workflow() |> 
+  add_recipe(ridge_y10_earnings_recipe) |> 
+  add_model(ridge_earnings_spec)
+
+ridge_resampling_earnings_y10 <- tune_grid(
+  ridge_wf_y10_earnings,
+  resamples = ten_folds_year10,
+  grid = lambdas_for_ridge,
+  metrics = metric_set(rmse)
+)
+
+collect_metrics(ridge_resampling_earnings_y10)
+
+best_ridge_y10_earnings <- select_best(ridge_resampling_earnings_y10, metric = "rmse")
+
+best_ridge_y10_earnings_wf <- ridge_wf_y10_earnings |> finalize_workflow(best_ridge_y10_earnings)
+
+y10_earnings_ridge_fit <- best_ridge_y10_earnings_wf |>
+  fit(data = year10_training)
+
+y10_earnings_test_predictions <- predict(y10_earnings_ridge_fit, new_data = year10_test) |> 
+  bind_cols(year10_test |> select(y10_earnings))
+
+y10_earnings_test_predictions |> 
+  rmse(truth = y10_earnings, estimate = .pred)
 
 ```
 
 Lucas:
 
-```{r}
+```{r, include=F, echo=FALSE}
 # loading all of the data in
 
 Paygrade <- read.csv("veo_paygrade.csv")
 
 ```
 
-```{r}
+```{r, include=F, echo=FALSE}
 # Preliminary work for the data
 
 summary(Paygrade)
@@ -429,7 +674,7 @@ Paygrade_reduced_y10 <- na.omit(Paygrade_reduced_y10) # 206 observations
 
 Does the rank achieved during military service impact post military earnings?
 
-```{r}
+```{r, include=F, echo=FALSE}
 #plots
 
 library(ggplot2)
@@ -508,7 +753,7 @@ Mi:
 
 > Read and clean data
 
-```{r}
+```{r, include=F, echo=FALSE}
 veteran_industry <- read.csv("veo_industry.csv")
 veteran_industry <- veteran_industry %>% filter(cohort!=0)
 
@@ -524,7 +769,9 @@ veteran_industry <- veteran_industry %>% filter(svc != "0")
 
 > Change the specific number of industry to specific industry name.
 
+
 ```{r, include=T, echo=FALSE}
+
 veteran_industry <- veteran_industry %>%
                     mutate(industry=case_when(
                       industry == "11" ~ "Agriculture, Forestry, Fishing and Hunting",
@@ -554,6 +801,7 @@ veteran_industry <- veteran_industry %>%
 
 > After clean the data and rename the value for some columns, implement below code to get the type of industry hire veteran most directly
 
+
 ```{r, include=T, echo=FALSE}
 industry_hire_count <- veteran_industry %>%
                       group_by(industry) %>%
@@ -572,6 +820,7 @@ paste("The type of industry hired veteran most is", industry_hire_most$industry,
 ### Prediction Step:
 
 > 1.  Split data into training data(70%) and testing data(30%)
+
 
 ```{r, include=T, echo=FALSE}
 #Convert to factor 
@@ -669,7 +918,6 @@ paste("The Accommodation and Food Services most veterans who were in Air Force w
 ```
 
 LDA model
-
 ```{r, include=T, echo=FALSE}
 ver_lda <- train(
            industry~svc+y1_p50_earnings+y1_emp,
@@ -736,7 +984,6 @@ paste("The Professional, Scientific, and Technical Sevices most veterans who wer
 ```
 
 SVM model
-
 ```{r, include=T, echo=FALSE}
 ver_svm_grid <- expand.grid(degree=3, scale=c(0.1, 1.0, 10),
                             C=c(0.3, 0.9, 1.5, 2.1))
@@ -787,7 +1034,6 @@ print(top_svm_industry)
 ```
 
 Plot graph for top industry in SVM model
-
 ```{r, include=T, echo=FALSE}
 ggplot(top_svm_industry, aes(x = reorder(paste(svc, "| Tercile", y1_p50_svm_income), mean_probability),
                        y = mean_probability,
@@ -813,7 +1059,7 @@ Roman:
 
 Does the branch of the military have a significant impact on future earnings and does that impact increase or decrease as time passes (or as you change income percentiles)?
 
-```{r}
+```{r, include=F, echo=FALSE}
 
 ### Data cleaning
 
@@ -858,7 +1104,7 @@ paygrade_reduced_y10 <- na.exclude(paygrade_reduced_y10)   # Excludes 184 NA's, 
 
 ```
 
-```{r}
+```{r, include=F, echo=FALSE}
 
 ### Models
 
@@ -909,7 +1155,7 @@ anova_y10_p75 <- anova(model_y10_p75_reduced, model_y10_p75_full)
 
 ```
 
-```{r}
+```{r, include=F, echo=FALSE}
 
 ### Graphs
 
