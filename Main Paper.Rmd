@@ -86,7 +86,7 @@ library(purrr)
 
 > 1.  All of the status_y columns should be removed as they only reflect a binary representation of wether data is available for that particular observation in it's respective column designation.
 
-```{r}
+```{r, include=F, echo=FALSE}
 
 veo_education_data <- read.csv("veo_edu.csv")
 
@@ -96,7 +96,7 @@ veo_education_data <- veo_education_data[1:19]
 
 > 2.  To get the average income of all income brackets, the earnings brackets have to be added and then divided by the amount of categories for each year.
 
-```{r}
+```{r, include=F, echo=FALSE}
 
 veo_education_data$y1_earnings <- (veo_education_data$y1_p25_earnings + veo_education_data$y1_p50_earnings + veo_education_data$y1_p75_earnings) / 3
 
@@ -107,7 +107,7 @@ veo_education_data$y10_earnings <- (veo_education_data$y10_p25_earnings + veo_ed
 
 > 3.  We can now drop the columns which represent the percentile earnings
 
-```{r}
+```{r, include=F, echo=FALSE}
 
 veo_education_data <- veo_education_data |> 
   select(-c(y1_p25_earnings, y1_p50_earnings, y1_p75_earnings, y5_p25_earnings, y5_p50_earnings, y5_p75_earnings, y10_p25_earnings, y10_p25_earnings, y10_p50_earnings, y10_p75_earnings))
@@ -116,7 +116,7 @@ veo_education_data <- veo_education_data |>
 
 > 4.  Next we need to remove the observations with "0"or "F0", as the value for categorical parameters. As these observations are defined as an aggregation of all categories. They are not distinct or unique.
 
-```{r}
+```{r, include=F, echo=FALSE}
 
 veo_education_data <- veo_education_data |> 
   filter(svc != "0") |> 
@@ -129,7 +129,7 @@ veo_education_data <- veo_education_data |>
 
 > 5.  We could look to drop the NA values but one aspect we noticed is that as the years increase from time after service, the amount of NA values increases significantly. If we drop the NA values now, it will reduce our total observation count substantially down to 52. Because of this, I belive that removing the y_10_nonemp predictor from our model fitting will serve to keep the observation count higher. Continuing on this though process, when we are analyzing for the year 1 earnings, year 5 and year 10 columns should be dropped. And when analyzing for year 5 earnings, the year 10 columns should be dropped. The thought process here is that future employment data should not be a predictor for past earnings.
 
-```{r}
+```{r, include=F, echo=FALSE}
 
 # We will let the model fitting process drop Na values automatically
 
@@ -150,7 +150,7 @@ veo_education_data_year_10 <- veo_education_data
 
 > 6.  Next we factorize the categorical columns
 
-```{r}
+```{r, include=F, echo=FALSE}
 
 veo_education_data_year_1 <- veo_education_data_year_1 |>
   mutate(across(where(is.character), as.factor))
@@ -177,7 +177,7 @@ veo_education_data_year_10$cohort_years <- as.factor(veo_education_data_year_10$
 
 > 7.  Training and Testing Split
 
-```{r}
+```{r, include=F, echo=FALSE}
 
 initial_split_year_1 <- veo_education_data_year_1 |> 
   drop_na() |> 
@@ -263,7 +263,7 @@ earnings_v_education_year_10
 
 > I'd like to start with a random forest Tree model, as I believe it can help visualize the associated strength of the parameters before tailoring other models later on. Although I will still extract the RMSE, I will not be utilizing 10-fold validation on this model type, as this model will mostly be utilized to check the preliminary strength of the predictor parameters.
 
-```{r}
+```{r, include=F, echo=FALSE}
 
 library(vip)
 
@@ -292,7 +292,7 @@ Next I'll fit the same model for the 5 year and 10 year earnings.
 
 > Year 5 Earnings RF:
 
-```{r}
+```{r, include=F, echo=FALSE}
 
 random_forest_on_year_5 <- random_forest_spec |> 
   fit(y5_earnings ~ ., data = year5_training)
@@ -311,7 +311,7 @@ year_5_rf_RMSE
 
 > Year 10 Earnings RF:
 
-```{r}
+```{r, include=F, echo=FALSE}
 
 random_forest_on_year_10 <- random_forest_spec |> 
   fit(y10_earnings ~ ., data = year10_training)
@@ -338,7 +338,7 @@ year_10_rf_RMSE
 
 > 10-fold CV Setup:
 
-```{r}
+```{r, include=F, echo=FALSE}
 
 k = 10
 
@@ -352,7 +352,7 @@ ten_folds_year10 <- vfold_cv(year10_training, v = k)
 
 ### SLR on Education For Year 1
 
-```{r}
+```{r, include=F, echo=FALSE}
 
 slr_earnings_spec <- linear_reg() |> 
   set_mode("regression") |>
@@ -396,7 +396,7 @@ summary(lm_slr)
 
 ### MLR with all parameters
 
-```{r}
+```{r, include=F, echo=FALSE}
 
 
 mlr_earnings_spec <- linear_reg() |> 
@@ -429,7 +429,7 @@ lm_mlr <- extract_fit_engine(mlr_lm_wf)
 summary(lm_mlr)
 
 ```
-```{r}
+```{r, include=F, echo=FALSE}
   
 mlr_y5_recipe <- recipe(y5_earnings ~ ., data = veo_education_data_year_5) |> 
   step_unknown(all_nominal_predictors()) |> 
@@ -457,7 +457,7 @@ lm_mlr_y5 <- extract_fit_engine(mlr_lm_wf_y5)
 summary(lm_mlr_y5)
 
 ```
-```{r}
+```{r, include=F, echo=FALSE}
 
 mlr_y10_recipe <- recipe(y10_earnings ~ ., data = veo_education_data_year_10) |> 
   step_unknown(all_nominal_predictors()) |> 
