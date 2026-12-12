@@ -52,6 +52,11 @@ Paygrade_reduced_y10 <- na.omit(Paygrade_reduced_y10) # 206 observations
 ```
 
 
+```{r}
+Paygrade_reduced_y1
+```
+
+
 
 Does the rank achieved during military service impact post military earnings? 
 
@@ -102,43 +107,35 @@ y10_plot
 ```{r}
 # Fitting linear models
 
-library(dplyr)
-library(tidyr)
-library(ggplot2)
+# Generalized additive model because the relationship is not linear
 
-make_earnings_plot <- function(data, yr, track = "E") {
+lm_spec <- linear_reg()
 
-  d <- data |>
-    mutate(paygrade = as.character(paygrade)) |>
-    filter(grepl(paste0("^", track, "\\d+$"), paygrade)) |>   # e.g. E1..E9 only
-    mutate(grade_num = as.numeric(sub("^[A-Za-z]+", "", paygrade))) |>
-    pivot_longer(
-      cols = matches("_p(25|50|75)_earnings$"),
-      names_to = "percentile",
-      values_to = "value"
-    ) |>
-    mutate(percentile = sub("^y\\d+_(p\\d+)_earnings$", "\\1", percentile))
+poly_4_rec <- recipe(y1_p50_earnings ~ paygrade, data = Paygrade_reduced_y1) |>
+  step_poly(paygrade, degree = 4)
 
-  grade_breaks <- sort(unique(d$grade_num))
+poly_4_wf <- workflow() |>
+  add_model(lm_spec) |>
+  add_recipe(poly_4_rec)
 
-  ggplot(d, aes(x = grade_num, y = value, color = percentile)) +
-    geom_jitter(width = 0.15, alpha = 0.35) +
-    geom_smooth(method = "lm", se = FALSE) +      # one regression line per percentile
-    scale_x_continuous(breaks = grade_breaks,
-                       labels = paste0(track, grade_breaks)) +
-    scale_y_continuous(labels = scales::dollar) +
-    labs(x = "Paygrade", y = "Earnings", color = "Percentile",
-         title = paste0("Year ", yr, " earnings by paygrade (", track, " grades)"))
-}
+poly_4_fit <- poly_4_wf |>
+  fit(data = Paygrade_reduced_y1)
 
-y1_plot  <- make_earnings_plot(Paygrade_reduced_y1,  1)
-y5_plot  <- make_earnings_plot(Paygrade_reduced_y5,  5)
-y10_plot <- make_earnings_plot(Paygrade_reduced_y10, 10)
+poly_4_fit |> tidy()
+poly_4_fit |> glance()
 
-y1_plot
-y5_plot
-y10_plot
+age_grid <- tibble(age = seq(min(Paygrade_reduced_y1$paygrade), max(Paygrade_reduced_y1$paygrade)))
+bind_cols(
+  augment(poly_4_fit, new_data = age_grid),
+  predict(poly_4_fit, new_data = age_grid, type = "conf_int")
+) -> wage_pred_poly_4
 
+Paygrade_reduced_y1 |>
+  ggplot() +
+  geom_point(aes(paygrade, value), alpha = .3) +
+  geom_line(aes(paygrade, .pred), data = wage_pred_poly_4) +
+  geom_line(aes(paygrade, .pred_lower), data = wage_pred_poly_4, colour = "blue", lty = 2) +
+  geom_line(aes(paygrade, .pred_upper), data = wage_pred_poly_4, colour = "blue", lty = 2)
 
 
 ```
@@ -158,6 +155,106 @@ head(Paygrade_reduced_y1)
 
 
 ```
+
+```{r}
+
+library(ISLR)
+library(tidyverse) 
+library(tidymodels)
+library(knitr)
+
+str(Wage)
+Wage <- as_tibble(Wage)
+
+## Reproducibility
+set.seed(445)
+
+## Polynomial Regression and Step Functions
+# 1. Fit a degree-4 polynomial regression model predicting `wage` based on `age`. Inspect your model and describe the fit.
+lm_spec <- linear_reg()
+
+poly_4_rec <- recipe(wage ~ age, data = Wage) |>
+  step_poly(age, degree = 4)
+
+poly_4_wf <- workflow() |>
+  add_model(lm_spec) |>
+  add_recipe(poly_4_rec)
+
+poly_4_fit <- poly_4_wf |>
+  fit(data = Wage)
+
+poly_4_fit |> tidy()
+poly_4_fit |> glance()
+
+age_grid <- tibble(age = seq(min(Wage$age), max(Wage$age)))
+bind_cols(
+  augment(poly_4_fit, new_data = age_grid),
+  predict(poly_4_fit, new_data = age_grid, type = "conf_int")
+) -> wage_pred_poly_4
+
+Wage |>
+  ggplot() +
+  geom_point(aes(age, wage), alpha = .3) +
+  geom_line(aes(age, .pred), data = wage_pred_poly_4) +
+  geom_line(aes(age, .pred_lower), data = wage_pred_poly_4, colour = "blue", lty = 2) +
+  geom_line(aes(age, .pred_upper), data = wage_pred_poly_4, colour = "blue", lty = 2)
+
+```
+
+```{r}
+Wage_10foldcv <- vfold_cv(Wage, v = 10)
+degree_df <- data.frame(degree = seq_len(12))
+
+poly_rec <- recipe(wage ~ age, data = Wage) |>
+  step_poly(age, degree = tune("degree"))
+
+poly_wf <- workflow() |>
+  add_model(lm_spec) |>
+  add_recipe(poly_rec)
+
+poly_tune <- poly_wf |>
+  tune_grid(grid = degree_df, resamples = Wage_10foldcv)
+
+poly_tune |>
+  collect_metrics() |>
+  select(degree, .metric, mean) |>
+  pivot_wider(names_from = .metric, values_from = mean) |>
+  mutate(mse = rmse^2) |>
+  ggplot() +
+  geom_line(aes(degree, mse)) +
+  geom_point(aes(degree, mse))
+
+## best predictive degree polynomial
+show_best(poly_tune, metric = "rmse", n = 1)
+
+poly_final <- finalize_workflow(poly_wf, select_best(poly_tune, metric = "rmse")) 
+poly_final_fit <- fit(poly_final, data = Wage)
+
+poly_final_fit |> tidy()
+poly_final_fit |> glance()
+
+bind_cols(
+  augment(poly_final_fit, new_data = age_grid),
+  predict(poly_final_fit, new_data = age_grid, type = "conf_int")
+) -> wage_pred_poly_final
+
+Wage |>
+  ggplot() +
+  geom_point(aes(age, wage), alpha = .3) +
+  geom_line(aes(age, .pred), data = wage_pred_poly_final) +
+  geom_line(aes(age, .pred_lower), data = wage_pred_poly_final, colour = "blue", lty = 2) +
+  geom_line(aes(age, .pred_upper), data = wage_pred_poly_final, colour = "blue", lty = 2)
+```
+
+
+
+
+
+
+
+
+
+
 
 
 
