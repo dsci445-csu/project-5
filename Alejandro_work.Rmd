@@ -68,6 +68,8 @@ library(rpart.plot)
 
 > In order to properly fit models to the data, several data cleaning and editing steps have to be taken.
 
+> 
+
 > 1.  All of the status_y columns should be removed as they only reflect a binary representation of wether data is available for that particular observation in it's respective column designation.
 
 ```{r}
@@ -239,7 +241,21 @@ earnings_v_education_year_10
 
 > 4.  What nuances in how the parameters were gathered are important to consider? In my mind, the biggest consideration in interpretation to consider with this data set, is that each observation is actually an aggregation from Veteran's who fit all of the characteristics. This means that we will not be able make predictions on an individual basis i.e for a individual veteran. But we should be able to capture and analyze the larger trends.
 
-> 5.  Based on how the data was collected, how do we need to adjust the interpretive statements we make from our models? As mentioned in the previous answer, we need to address our results as general accumulations not reflecting any individual veteran. Additionally, the whole analysis is an exploratory statistical analysis. This means that we cannot make any arguments about causation, or definitively argue on the strength of associations.
+> 5.  Based on how the data was collected, how do we need to adjust the interpretive statements we make from our models? 
+
+As mentioned in the previous answer, we need to address our results as general accumulations not reflecting any individual veteran. Additionally, the whole analysis is an exploratory statistical analysis. This means that we cannot make any arguments about causation, or definitively argue on the strength of associations. 
+
+It was not possible to assimilate the data from the multiple characteristic category csvs into one data-frame with all the characteristics.  This is due to:
+
+1. No unique identifier/key shared across the csv files that could be used to merge the files.
+
+2. Within the VEO_data_notices released alongside the data a note is stated: 
+  - "Economic outcomes are aggregated across time and veteran characteristic categories to provide
+statistics across broader groupings veterans (e.g. all cohorts, all branches of service). These aggregations
+are done independently within each table. Due to data quality suppressions and noise infusion, both
+earnings percentiles and count totals vary across tables for common groupings of veterans. We
+recommend count totals are used from tables with the finest cohort groupings to minimize the effect of
+these inconsistencies." Effectively this means that calculated values may differ from table to table even when all characteristics are correctly aligned. There is no way to coalesce all the csvs without access to querying the original database.
 
 ## Model Exploration and Fitting
 
