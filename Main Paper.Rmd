@@ -350,6 +350,8 @@ ten_folds_year10 <- vfold_cv(year10_training, v = k)
 
 ```
 
+### SLR on Education For Year 1
+
 ```{r}
 
 slr_earnings_spec <- linear_reg() |> 
@@ -379,13 +381,227 @@ lm_slr <- extract_fit_engine(slr_lm_wf)
 summary(lm_slr)
 ```
 
-> Unsurprisingly the Training RMSE for the Standard Linear Regression model with only education as the predictor has a higher value of \$6569.71, and the Test RMSE is even higher at \$9036.44. We also see that the $R^2$ only accounts for .5731 of the change in y_1 earnings. The estimated $\hat\beta_1$ for education levels are as follows: F1: General Educational Development (GED) Test: Reference, F2: High School Diploma: estimated positive mean difference of \$1497, F3: Some College or Higher: estimated positive mean difference of \$19,996, UN: Unknown: Estimated positive mean difference of \$7551.
+- Unsurprisingly the Training RMSE for the Standard Linear Regression model with only education as the predictor has a higher value of \$6871.91, and the Test RMSE is even higher at \$9036.44. We also see that the $R^2$ only accounts for .5856 of the change in y_1 earnings. The estimated $\hat\beta$ for education levels are as follows:
+
+| Coefficient   | Description                               | Value     |
+|---------------|-------------------------------------------|-----------|
+| $\hat\beta_0$ | Intercept                                 | \$40,602  |
+| $\hat\beta_1$ | F1: General Educational Development (GED) | Reference |
+| $\hat\beta_2$ | F2: High School Diploma                   | \$2,158   |
+| $\hat\beta_3$ | F3: Some College or Higher                | \$18818   |
+| $\hat\beta_4$ | F4: Unknown                               | \$4800    |
 
 > Ultimately, we would like to see the full picture of the parameters we can work with, while reducing our RMSE and being able to interpret the education parameter. As such the next models will look to include the full parameter set, while utilizing advanced techniques to reduce the variance of predictions.
+
+
+### MLR with all parameters
 
 ```{r}
 
 
+mlr_earnings_spec <- linear_reg() |> 
+  set_mode("regression") |>
+  set_engine("lm")
+  
+mlr_y1_recipe <- recipe(y1_earnings ~ ., data = veo_education_data_year_1) |> 
+  step_unknown(all_nominal_predictors()) |> 
+  step_dummy(all_nominal_predictors()) |> 
+  step_zv(all_predictors())
+  
+mlr_y1_workflow <- workflow() |> 
+  add_model(mlr_earnings_spec) |> 
+  add_recipe(mlr_y1_recipe) 
+
+k_fold_results_mlr <- mlr_y1_workflow |> 
+  fit_resamples(resamples = ten_folds_year1) 
+
+collect_metrics(k_fold_results_mlr) |> 
+  kable()
+
+final_fit_mlr <- last_fit(mlr_y1_workflow, split = initial_split_year_1)
+
+collect_metrics(final_fit_mlr)
+
+mlr_lm_wf <- extract_workflow(final_fit_mlr) 
+
+lm_mlr <- extract_fit_engine(mlr_lm_wf)
+
+summary(lm_mlr)
+
+```
+```{r}
+  
+mlr_y5_recipe <- recipe(y5_earnings ~ ., data = veo_education_data_year_5) |> 
+  step_unknown(all_nominal_predictors()) |> 
+  step_dummy(all_nominal_predictors()) |> 
+  step_zv(all_predictors())
+  
+mlr_y5_workflow <- workflow() |> 
+  add_model(mlr_earnings_spec) |> 
+  add_recipe(mlr_y5_recipe) 
+
+k_fold_results_mlr <- mlr_y5_workflow |> 
+  fit_resamples(resamples = ten_folds_year5) 
+
+collect_metrics(k_fold_results_mlr) |> 
+  kable()
+
+final_fit_mlr_y5 <- last_fit(mlr_y5_workflow, split = initial_split_year_5)
+
+collect_metrics(final_fit_mlr_y5)
+
+mlr_lm_wf_y5 <- extract_workflow(final_fit_mlr_y5) 
+
+lm_mlr_y5 <- extract_fit_engine(mlr_lm_wf_y5)
+
+summary(lm_mlr_y5)
+
+```
+```{r}
+
+mlr_y10_recipe <- recipe(y10_earnings ~ ., data = veo_education_data_year_10) |> 
+  step_unknown(all_nominal_predictors()) |> 
+  step_dummy(all_nominal_predictors()) |> 
+  step_zv(all_predictors()) |> 
+  step_center(y1_earnings, y5_earnings) |> 
+  step_interact(terms = ~ y1_earnings:y5_earnings)
+  
+mlr_y10_workflow <- workflow() |> 
+  add_model(mlr_earnings_spec) |> 
+  add_recipe(mlr_y10_recipe) 
+
+k_fold_results_mlr <- mlr_y10_workflow |> 
+  fit_resamples(resamples = ten_folds_year10) 
+
+collect_metrics(k_fold_results_mlr) |> 
+  kable()
+
+final_fit_mlr_y10 <- last_fit(mlr_y10_workflow, split = initial_split_year_10)
+
+collect_metrics(final_fit_mlr_y10)
+
+mlr_lm_wf_y10 <- extract_workflow(final_fit_mlr_y10) 
+
+lm_mlr_y10 <- extract_fit_engine(mlr_lm_wf_y10)
+
+summary(lm_mlr_y10)
+```
+
+### Ridge Regression with all parameters for Year 1, Year 5 and Year 10
+
+```{r}
+ridge_earnings_spec <- linear_reg(mixture = 0, penalty = tune()) |> 
+  set_mode("regression") |> 
+  set_engine("glmnet")
+
+ridge_y1_earnins_recipe <- recipe(y1_earnings ~ ., data = veo_education_data_year_1) |> 
+  step_novel(all_nominal_predictors()) |> 
+  step_unknown(all_nominal_predictors()) |> 
+  step_dummy(all_nominal_predictors()) |> 
+  step_zv(all_predictors()) |> 
+  step_normalize(all_numeric_predictors())
+
+ridge_wf_y1_earnings <- workflow() |> 
+  add_recipe(ridge_y1_earnins_recipe) |> 
+  add_model(ridge_earnings_spec)
+
+lambdas_for_ridge <- tibble(penalty = 10^seq(-5,3, length.out = 100))
+
+ridge_resampling_earnings_y1 <- tune_grid(
+  ridge_wf_y1_earnings,
+  resamples = ten_folds_year1,
+  grid = lambdas_for_ridge,
+  metrics = metric_set(rmse)
+)
+
+collect_metrics(ridge_resampling_earnings_y1)
+
+best_ridge_y1_earnings <- select_best(ridge_resampling_earnings_y1, metric = "rmse")
+
+best_ridge_y1_earnings_wf <- ridge_wf_y1_earnings |> finalize_workflow(best_ridge_y1_earnings)
+
+y1_earnings_ridge_fit <- best_ridge_y1_earnings_wf |>
+  fit(data = year1_training)
+
+y1_earnings_test_predictions <- predict(y1_earnings_ridge_fit, new_data = year1_test) |> 
+  bind_cols(year1_test |> select(y1_earnings))
+
+y1_earnings_test_predictions |> 
+  rmse(truth = y1_earnings, estimate = .pred)
+
+```
+
+```{r}
+
+ridge_y5_earnings_recipe <- recipe(y5_earnings ~ ., data = veo_education_data_year_5) |> 
+  step_novel(all_nominal_predictors()) |> 
+  step_unknown(all_nominal_predictors()) |> 
+  step_dummy(all_nominal_predictors()) |> 
+  step_zv(all_predictors()) |> 
+  step_normalize(all_numeric_predictors())
+
+ridge_wf_y5_earnings <- workflow() |> 
+  add_recipe(ridge_y5_earnings_recipe) |> 
+  add_model(ridge_earnings_spec)
+
+ridge_resampling_earnings_y5 <- tune_grid(
+  ridge_wf_y5_earnings,
+  resamples = ten_folds_year5,
+  grid = lambdas_for_ridge,
+  metrics = metric_set(rmse)
+)
+
+collect_metrics(ridge_resampling_earnings_y5)
+
+best_ridge_y5_earnings <- select_best(ridge_resampling_earnings_y5, metric = "rmse")
+
+best_ridge_y5_earnings_wf <- ridge_wf_y5_earnings |> finalize_workflow(best_ridge_y5_earnings)
+
+y5_earnings_ridge_fit <- best_ridge_y5_earnings_wf |>
+  fit(data = year5_training)
+
+y5_earnings_test_predictions <- predict(y5_earnings_ridge_fit, new_data = year5_test) |> 
+  bind_cols(year5_test |> select(y5_earnings))
+
+y5_earnings_test_predictions |> 
+  rmse(truth = y5_earnings, estimate = .pred)
+
+```
+
+```{r}
+
+ridge_y10_earnings_recipe <- recipe(y10_earnings ~ ., data = veo_education_data_year_10) |> 
+  step_novel(all_nominal_predictors()) |> 
+  step_unknown(all_nominal_predictors()) |> 
+  step_dummy(all_nominal_predictors()) |> 
+  step_zv(all_predictors()) |> 
+  step_normalize(all_numeric_predictors())
+
+ridge_wf_y10_earnings <- workflow() |> 
+  add_recipe(ridge_y10_earnings_recipe) |> 
+  add_model(ridge_earnings_spec)
+
+ridge_resampling_earnings_y10 <- tune_grid(
+  ridge_wf_y10_earnings,
+  resamples = ten_folds_year10,
+  grid = lambdas_for_ridge,
+  metrics = metric_set(rmse)
+)
+
+collect_metrics(ridge_resampling_earnings_y10)
+
+best_ridge_y10_earnings <- select_best(ridge_resampling_earnings_y10, metric = "rmse")
+
+best_ridge_y10_earnings_wf <- ridge_wf_y10_earnings |> finalize_workflow(best_ridge_y10_earnings)
+
+y10_earnings_ridge_fit <- best_ridge_y10_earnings_wf |>
+  fit(data = year10_training)
+
+y10_earnings_test_predictions <- predict(y10_earnings_ridge_fit, new_data = year10_test) |> 
+  bind_cols(year10_test |> select(y10_earnings))
+
+y10_earnings_test_predictions |> 
+  rmse(truth = y10_earnings, estimate = .pred)
 
 ```
 

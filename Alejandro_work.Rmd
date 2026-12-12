@@ -126,6 +126,8 @@ veo_education_data_year_1 <- veo_education_data |>
 veo_education_data_year_5 <- veo_education_data |> 
   select(-c(y10_emp, y10_nonemp, y10_earnings))
 
+view(veo_education_data_year_5)
+
 veo_education_data_year_10 <- veo_education_data
 
 ```
