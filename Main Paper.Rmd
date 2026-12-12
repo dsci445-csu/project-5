@@ -29,36 +29,29 @@ library(purrr)
 library(vip)
 ```
 
-
 # Preface:
 
 > The United States Census Bureau created separate CSV files with defining characteristics. Each is compared against employment figures for honorably discharged veterans of each branch of the military. The tables are diverse in observation quantities and observation quality, so it is difficult to coalesce them all into a single data set. Because of this we chose to engage with the defining characteristics individually, and train our models with one defining characteristic as the predictor parameter of interest while working to improve the interpretation and prediction capacity of it's impact on the chosen response parameter.
 
-
 # Data Considerations
 
-1.  What nuances in how the parameters were gathered are important to consider? 
+1.  What nuances in how the parameters were gathered are important to consider?
 
 The biggest consideration in interpretation to consider with this data set, is that each observation is actually an aggregation from Veteran's who fit all of the characteristics. This means that we will not be able make predictions on an individual basis i.e for a individual veteran. But we should be able to capture and analyze the larger trends.
 
-2.  Based on how the data was collected, how do we need to adjust the interpretive statements we make from our models? 
+2.  Based on how the data was collected, how do we need to adjust the interpretive statements we make from our models?
 
-We will address our results as general accumulations not reflecting any individual veteran. Additionally, the whole analysis is an exploratory statistical analysis. This means that we cannot make any arguments about causation, or definitively argue on the strength of associations. 
+We will address our results as general accumulations not reflecting any individual veteran. Additionally, the whole analysis is an exploratory statistical analysis. This means that we cannot make any arguments about causation, or definitively argue on the strength of associations.
 
-3. Why it was not possible to join the data?
+3.  Why it was not possible to join the data?
 
-It was not possible to assimilate the data from the multiple characteristic category csvs into one data-frame with all the characteristics.  This is due to:
+It was not possible to assimilate the data from the multiple characteristic category csvs into one data-frame with all the characteristics. This is due to:
 
 - No unique identifier or key shared across the csv files that could be used to merge the files.
 
-- Within the VEO_data_notices released alongside the data a note is stated: 
-  - "Economic outcomes are aggregated across time and veteran characteristic categories to provide
-statistics across broader groupings veterans (e.g. all cohorts, all branches of service). These aggregations
-are done independently within each table. Due to data quality suppressions and noise infusion, both
-earnings percentiles and count totals vary across tables for common groupings of veterans. We
-recommend count totals are used from tables with the finest cohort groupings to minimize the effect of
-these inconsistencies." Effectively this means that calculated values may differ from table to table even when all characteristics are correctly aligned. There is no way to coalesce all the csvs without access to querying the original database.
+- Within the VEO_data_notices released alongside the data a note is stated:
 
+  - "Economic outcomes are aggregated across time and veteran characteristic categories to provide statistics across broader groupings veterans (e.g. all cohorts, all branches of service). These aggregations are done independently within each table. Due to data quality suppressions and noise infusion, both earnings percentiles and count totals vary across tables for common groupings of veterans. We recommend count totals are used from tables with the finest cohort groupings to minimize the effect of these inconsistencies." Effectively this means that calculated values may differ from table to table even when all characteristics are correctly aligned. There is no way to coalesce all the csvs without access to querying the original database.
 
 ## Veterans Employment Outcomes Analysis: Education
 
@@ -428,7 +421,6 @@ summary(lm_slr)
 
 > Ultimately, we would like to see the full picture of the parameters we can work with, while reducing our RMSE and being able to interpret the education parameter. As such the next models will look to include the full parameter set, while utilizing advanced techniques to reduce the variance of predictions.
 
-
 ### MLR with all parameters
 
 ```{r, include=F, echo=FALSE}
@@ -464,6 +456,7 @@ lm_mlr <- extract_fit_engine(mlr_lm_wf)
 summary(lm_mlr)
 
 ```
+
 ```{r, include=F, echo=FALSE}
   
 mlr_y5_recipe <- recipe(y5_earnings ~ ., data = veo_education_data_year_5) |> 
@@ -492,6 +485,7 @@ lm_mlr_y5 <- extract_fit_engine(mlr_lm_wf_y5)
 summary(lm_mlr_y5)
 
 ```
+
 ```{r, include=F, echo=FALSE}
 
 mlr_y10_recipe <- recipe(y10_earnings ~ ., data = veo_education_data_year_10) |> 
@@ -921,7 +915,7 @@ ggplot(top_industry, aes(x = reorder(paste(svc, "| Tercile", y1_p50_income),
 
 LDA model
 
-```{r, include=F, echo=FALSE, cache=TRUE}
+```{r, include=F, echo=FALSE}
 set.seed(445)
 ver_lda <- train(
            industry~svc+y1_p50_earnings+y1_emp,
