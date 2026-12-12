@@ -4,7 +4,9 @@ author: "Mi Zheng"
 output: pdf_document
 ---
 
-```{r, message=FALSE}
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+set.seed(445)
 library(ISLR)
 library(tidyverse)
 library(tidymodels)
@@ -13,7 +15,6 @@ library(caret)
 library(dplyr)
 library(tidyr)
 library(e1071)
-set.seed(445)
 ```
 
 # Veterans Employment Outcomes Analysis: Industry
@@ -152,7 +153,6 @@ head(ver_test)
 
 b) 1. Random Forests model
 ```{r}
-set.seed(445)
 num_fold_cv <- trainControl(method="cv", number=10,
                             classProbs=TRUE, allowParallel = TRUE)
 ver_ranfor <- train(
@@ -230,7 +230,6 @@ ggplot(top_industry, aes(x = reorder(paste(svc, "| Tercile", y1_p50_income), mea
 
 c) 1. LDA model
 ```{r}
-set.seed(445)
 ver_lda <- train(
            industry~svc+y1_p50_earnings+y1_emp,
            data=ver_train,
@@ -303,7 +302,6 @@ ggplot(top_lda_industry, aes(x = reorder(paste(svc, "| Tercile", y1_p50_lda_inco
 
 d) 1.SVM model
 ```{r}
-set.seed(445)
 ver_svm_grid <- expand.grid(degree=3, scale=c(0.1, 1.0, 10),
                             C=c(0.3, 0.9, 1.5, 2.1))
 ver_svm <- train(

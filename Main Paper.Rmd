@@ -524,7 +524,7 @@ veteran_industry <- veteran_industry %>% filter(svc != "0")
 
 > Change the specific number of industry to specific industry name.
 
-```{r}
+```{r, include=T, echo=FALSE}
 veteran_industry <- veteran_industry %>%
                     mutate(industry=case_when(
                       industry == "11" ~ "Agriculture, Forestry, Fishing and Hunting",
@@ -554,14 +554,15 @@ veteran_industry <- veteran_industry %>%
 
 > After clean the data and rename the value for some columns, implement below code to get the type of industry hire veteran most directly
 
-```{r}
+```{r, include=T, echo=FALSE}
 industry_hire_count <- veteran_industry %>%
                       group_by(industry) %>%
                       summarise(NumVeteranHired=sum(y1_emp))
 industry_hire_count
 industry_hire_most <- industry_hire_count %>%
                       slice_max(NumVeteranHired)
-paste("The type of industry hired veteran most is", industry_hire_most$industry)
+paste("The type of industry hired veteran most is", industry_hire_most$industry,
+"group by industry and count the sum of y1_emp.")
 ```
 
 ## Prediction by Classification Model
@@ -572,7 +573,7 @@ paste("The type of industry hired veteran most is", industry_hire_most$industry)
 
 > 1.  Split data into training data(70%) and testing data(30%)
 
-```{r}
+```{r, include=T, echo=FALSE}
 #Convert to factor 
 ind_fac <- as.factor(veteran_industry$industry)
 orig_levels <- levels(ind_fac)
@@ -598,10 +599,9 @@ ver_test <- testing(ver_split)
 
 Random Forests model
 
-```{r}
+```{r, include=T, echo=FALSE}
 num_fold_cv <- trainControl(method="cv", number=10,
                             classProbs=TRUE, allowParallel = TRUE)
-set.seed(445)
 ver_ranfor <- train(
            industry~svc+y1_p50_earnings+y1_emp,
            data=ver_train,
@@ -648,12 +648,11 @@ top_industry <- industry_summary %>%
                 ungroup() %>%
                 arrange(desc(mean_probability))
 print(top_industry)
-paste("The Professional, Scientific, and Technical Sevices industry most veterans who were in Army with group by svc and y1_p50_earnings are likely to work in by one-year emploment by prediction in Random model.")
 ```
 
 Plot graph for the top industry in Random Forests model
 
-```{r}
+```{r, include=T, echo=FALSE}
 ggplot(top_industry, aes(x = reorder(paste(svc, "| Tercile", y1_p50_income),
                                      mean_probability),
                        y = mean_probability,
@@ -666,12 +665,12 @@ ggplot(top_industry, aes(x = reorder(paste(svc, "| Tercile", y1_p50_income),
     fill = "Top Industry"
   ) +
   theme_minimal(base_size = 11)
+paste("The Accommodation and Food Services most veterans who were in Air Force with group by svc and y1_p50_earnings are likely to work in by one-year emploment by prediction in Random model(choose the data randomly will cause different result each time).")
 ```
 
 LDA model
 
-```{r}
-set.seed(445)
+```{r, include=T, echo=FALSE}
 ver_lda <- train(
            industry~svc+y1_p50_earnings+y1_emp,
            data=ver_train,
@@ -714,12 +713,12 @@ top_lda_industry <- industry_lda_summary %>%
                 slice_max(order_by = mean_probability, n = 1, with_ties = FALSE) %>%
                 ungroup() %>%
                 arrange(desc(mean_probability))
-paste("The federal goverment industry most veterans with most veterans who were in Coast Guard branch served in and y1_p50_earnings are likely to work in by one-year emploment by prediction in LDA model.")
+print(top_lda_industry)
 ```
 
 Plot graph for top industry in LDA model
 
-```{r}
+```{r, include=T, echo=FALSE}
 ggplot(top_lda_industry, aes(x = reorder(paste(svc, "| Tercile", y1_p50_lda_income), mean_probability),
                        y = mean_probability,
                        fill = industry)) +
@@ -733,12 +732,12 @@ ggplot(top_lda_industry, aes(x = reorder(paste(svc, "| Tercile", y1_p50_lda_inco
     fill = "Top Industry"
   ) +
   theme_minimal(base_size = 11)
+paste("The Professional, Scientific, and Technical Sevices most veterans who were in Army branch served in and y1_p50_earnings are likely to work in by one-year emploment by prediction in LDA model(choose the data randomly will cause different result each time).")
 ```
 
 SVM model
 
-```{r}
-set.seed(445)
+```{r, include=T, echo=FALSE}
 ver_svm_grid <- expand.grid(degree=3, scale=c(0.1, 1.0, 10),
                             C=c(0.3, 0.9, 1.5, 2.1))
 ver_svm <- train(
@@ -784,12 +783,12 @@ top_svm_industry <- industry_svm_summary %>%
                 slice_max(order_by = mean_probability, n = 1, with_ties = FALSE) %>%
                 ungroup() %>%
                 arrange(desc(mean_probability))
-paste("The Manufacturing industry most veterans who were in Air Force branch served in and y1_p50_earnings are likely to work in by prediction in SVM model.")
+print(top_svm_industry)
 ```
 
 Plot graph for top industry in SVM model
 
-```{r}
+```{r, include=T, echo=FALSE}
 ggplot(top_svm_industry, aes(x = reorder(paste(svc, "| Tercile", y1_p50_svm_income), mean_probability),
                        y = mean_probability,
                        fill = industry)) + geom_col() + coord_flip() +
@@ -801,6 +800,7 @@ ggplot(top_svm_industry, aes(x = reorder(paste(svc, "| Tercile", y1_p50_svm_inco
     fill = "Top Industry"
   ) +
   theme_minimal(base_size = 11)
+paste("The Accommodation and Food Services most veterans who were in Air Force with group by svc and y1_p50_earnings are likely to work in by one-year emploment by prediction in SVM model(choose the data randomly will cause different result each time).")
 ```
 
 | Model | 10-fold-Accuracy | Test Accuracy | Test Error Rate | Type of Industry |

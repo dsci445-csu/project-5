@@ -32,7 +32,6 @@ library(ggplot2)
 library(purrr)
 ```
 
-
 ## Purpose and Description
 
 > The U.S. Census Bureau recently released a new experimental aggregation of statistics from all branches of the United Stated Military. (VEO) Veterans Employment Outcomes provides earnings and employment statistics for veterans from 2002-2022. This data aggregates the mean values for several characteristics of veterans who fit the buckets of the characteristics.
@@ -51,12 +50,11 @@ library(purrr)
 
 ------------------------------------------------------------------------
 
--- Data separated into different CSV files by defining characteristic (i.e. pay grade, industry, education, race, age) with no fully aggregated data set. -- CSV files differed in observation counts and quality of data (N/A) values.  
+-- Data separated into different CSV files by defining characteristic (i.e. pay grade, industry, education, race, age) with no fully aggregated data set. -- CSV files differed in observation counts and quality of data (N/A) values.
 
 > - Each observation is a mean representation of all Veterans that fit the characteristics observed. For example: a Veteran from the Army, with pay-grade E5, High School pre-service educational level, ect, will be lumped into the same observation as all other Veterans with those characteristics, from which the mean earnings and count of veterans who have those attributed is stated.
 
 > - This leads to a small observation count. Some CSVs ranged up the four digit count, but after data cleaning, some of our data sets came down to less than 100 observations.
-
 
 > - Because of this, we needed to take into account that high variance in our coefficient estimates were likely.
 
@@ -69,8 +67,6 @@ library(purrr)
 > - This made it a daunting task to accumulate and aggregate the characteristics so that we could fit models on all of the parameters at once.
 > - Because of this we chose to work with each defining characteristic and its associated CSV file separately.
 
-
-
 ## Where do Veterans Tend to Work Post Service by one-year employment?
 
 | Response |                  Description                   |
@@ -82,8 +78,6 @@ library(purrr)
 | svc | Categorical representation of the service branch served in | A:Army, C:Coast Guard, F:Air Force, M: Marine Corps, N: Navy |
 | y1_emp | Count of employed veterans in year 1 |  |
 | y1_p50_earnings | Earnings 50th Percentile in year 1 post-service |  |
-
-
 
 ```{r include=FALSE, echo=T}
 veteran_industry <- read.csv("veo_industry.csv")
@@ -127,15 +121,12 @@ industry_hire_count <- veteran_industry %>%
                       summarise(NumVeteranHired=sum(y1_emp))
 ```
 
-
 ## Three Classification Models For Industry Prediction
 
 > - Before prediction: We found that the industry that hires Veterans the most after one year of service is Professional, Scientific and Technical Service directy.
 > - Random Forest
 > - LDA
 > - Support Vector Machine
-
-
 
 ```{r include=F, echo=T}
 #Convert to factor 
@@ -231,7 +222,7 @@ ggplot(top_industry, aes(x = reorder(paste(svc, "| Tercile", y1_p50_income),
 
 -- The Random Forest Model also shows the highest importance parameter is Professional, Scientific and Technical Service with a mean predicted probability of 34.2%
 
-----------------------------------------------------
+------------------------------------------------------------------------
 
 ### LDA model {.smaller}
 
@@ -292,13 +283,12 @@ ggplot(top_lda_industry, aes(x = reorder(paste(svc, "| Tercile", y1_p50_lda_inco
     fill = "Top Industry"
   ) +
   theme_minimal(base_size = 11)
-#paste("The federal goverment industry most veterans with most veterans who were in Coast Guard branch served in and #y1_p50_earnings are likely to work in by one-year emploment by prediction in LDA model.")
+#paste("The federal government industry most veterans with most veterans who were in Coast Guard branch served in and #y1_p50_earnings are likely to work in by one-year employment by prediction in LDA model.")
 ```
 
 -- According to the LDA model veterans who were in the Coast Guard are predicted to most likely work for the Federal government.
 
-
--------------------------------------------------
+------------------------------------------------------------------------
 
 ### Support Vector Machine Model {.smaller}
 
@@ -316,7 +306,7 @@ ver_svm <- train(
 
 ```
 
-``` {r include=T, echo=F, warning=FALSE, comment="", message=FALSE}
+```{r include=T, echo=F, warning=FALSE, comment="", message=FALSE}
 set.seed(445)
 
 ver_test_svm_prob <- predict(ver_svm, newdata=ver_test, type="prob")
@@ -369,8 +359,7 @@ ggplot(top_svm_industry, aes(x = reorder(paste(svc, "| Tercile", y1_p50_svm_inco
 #paste("The Manufacturing industry most veterans who were in Air Force branch served in and y1_p50_earnings are likely to #work in by prediction in SVM model.")
 ```
 
--- According to the SVM model veterans who were in the Air Force were predicted to most likely work in the manufacturing industry. 
-
+-- According to the SVM model veterans who were in the Air Force were predicted to most likely work in the manufacturing industry.
 
 ## How Do the Models Compare by RMSE?
 
@@ -384,9 +373,9 @@ ggplot(top_svm_industry, aes(x = reorder(paste(svc, "| Tercile", y1_p50_svm_inco
 
 ## Does the branch you served in impact future earnings?
 
-> - The method the that I used to answer this question was a series of full and reduced models for each combination of years and percentile earnings. The full model was in the form of `year X percentile XX income ~ svc + cohort + paygrade`, while the reduced model I removed the svc variable corresponding to what branch of the military that group of veterans belonged to. I then compared all of them against their reduced models using anova tables while giving their p-values in the table below. As seen all of them have p_values well below .05 so branch of the military does have a significant relationship with future income.   
+> - The method the that I used to answer this question was a series of full and reduced models for each combination of years and percentile earnings. The full model was in the form of `year X percentile XX income ~ svc + cohort + paygrade`, while the reduced model I removed the svc variable corresponding to what branch of the military that group of veterans belonged to. I then compared all of them against their reduced models using anova tables while giving their p-values in the table below. As seen all of them have p_values well below .05 so branch of the military does have a significant relationship with future income.
 
--------------------------------------------------------------
+------------------------------------------------------------------------
 
 ```{r include =FALSE}
 ### Data cleaning
@@ -498,19 +487,19 @@ anova_results <- data.frame(
 #anova_results
 ```
 
-| Year | Percentile | P-values | 
-|:-----|:-------:|:----------:|
-| 1 | 25 | 7.246e-15 |
-| 1 | 50 | 2.142e-19 |
-| 1 | 75 | 1.914e-22 |
-| 5 | 25 | 2.489e-16 |
-| 5 | 50 | 4.696e-20 |
-| 5 | 75 | 2.820e-21 |
-| 10 | 25 | 1.466e-15 |
-| 10 | 50 | 6.179e-20 |
-| 10 | 75 | 1.104e-18 |
+| Year | Percentile | P-values  |
+|:-----|:----------:|:---------:|
+| 1    |     25     | 7.246e-15 |
+| 1    |     50     | 2.142e-19 |
+| 1    |     75     | 1.914e-22 |
+| 5    |     25     | 2.489e-16 |
+| 5    |     50     | 4.696e-20 |
+| 5    |     75     | 2.820e-21 |
+| 10   |     25     | 1.466e-15 |
+| 10   |     50     | 6.179e-20 |
+| 10   |     75     | 1.104e-18 |
 
---------------------------------------------
+------------------------------------------------------------------------
 
 ```{r echo=FALSE, out.width="85%"}
 ### Graphs
@@ -587,19 +576,19 @@ branch_paygrade_table <- exp_values %>%
 #branch_paygrade_table
 ```
 
-------------------------------------------------
+------------------------------------------------------------------------
 
-| Year | Percentile | Army | Coast Guard | Air Force | Marines | Navy |
-|:-----|:----------:|:----:|:-----------:|:---------:|:-------:|:----:|
-| 1 | 25 | 15532.62 | 16005.85 | 18915.19 | 17758.48 | 17981.91 |
-| 1 | 50 | 18944.23 | 20420.95 | 24752.23 | 22965.95 | 23177.66 |
-| 1 | 75 | 25421.81 | 25877.47 | 32967.10 | 30714.53 | 30481.95 |
-| 5 | 25 | 20971.20 | 22544.15 | 25144.77 | 24748.70 | 23293.34 |
-| 5 | 50 | 28953.27 | 32324.24 | 35085.77 | 34892.91 | 32811.66 |
-| 5 | 75 | 41002.38 | 45182.82 | 48792.91 | 48807.38 | 45935.23 |
-| 10 | 25 | 24253.17| 26536.06 | 29244.88 | 29940.02 | 26721.74 |
-| 10 | 50 | 35612.20| 39680.47 | 42511.06 | 43748.20 | 39497.06 |
-| 10 | 75 | 52560.38| 58534.47 | 60787.24 | 63221.53 | 57523.81 |
+| Year | Percentile |   Army   | Coast Guard | Air Force | Marines  |   Navy   |
+|:-----|:----------:|:--------:|:-----------:|:---------:|:--------:|:--------:|
+| 1    |     25     | 15532.62 |  16005.85   | 18915.19  | 17758.48 | 17981.91 |
+| 1    |     50     | 18944.23 |  20420.95   | 24752.23  | 22965.95 | 23177.66 |
+| 1    |     75     | 25421.81 |  25877.47   | 32967.10  | 30714.53 | 30481.95 |
+| 5    |     25     | 20971.20 |  22544.15   | 25144.77  | 24748.70 | 23293.34 |
+| 5    |     50     | 28953.27 |  32324.24   | 35085.77  | 34892.91 | 32811.66 |
+| 5    |     75     | 41002.38 |  45182.82   | 48792.91  | 48807.38 | 45935.23 |
+| 10   |     25     | 24253.17 |  26536.06   | 29244.88  | 29940.02 | 26721.74 |
+| 10   |     50     | 35612.20 |  39680.47   | 42511.06  | 43748.20 | 39497.06 |
+| 10   |     75     | 52560.38 |  58534.47   | 60787.24  | 63221.53 | 57523.81 |
 
 ## References
 
