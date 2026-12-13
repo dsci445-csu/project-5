@@ -253,27 +253,37 @@ ggpairs(year1_training, columns = c("y1_earnings", "y1_emp"))
 
 > Since we are mainly looking to learn about the association between earnings and education level in this section, I'd like to expand on the bar plots for those two parameters before starting to fit models.
 
-```{r}
+```{r, include=F, echo=FALSE}
 
 earnings_v_education_year_1 <- veo_education_data_year_1 |> 
   filter(is.finite(y1_earnings)) |> 
   ggplot() + 
   geom_boxplot(mapping = aes(x= education, y = y1_earnings, color = education))
+```
 
+```{r}
 earnings_v_education_year_1
+```
 
+```{r, include=F, echo=FALSE}
 earnings_v_education_year_5 <- veo_education_data_year_5 |> 
   filter(is.finite(y5_earnings)) |> 
   ggplot() + 
   geom_boxplot(mapping = aes(x= education, y = y5_earnings, color = education))
+```
 
+```{r}
 earnings_v_education_year_5
+```
 
+```{r, include=F, echo=FALSE}
 earnings_v_education_year_10 <- veo_education_data_year_10 |> 
   filter(is.finite(y10_earnings)) |> 
   ggplot() + 
   geom_boxplot(mapping = aes(x= education, y = y10_earnings, color = education))
+```
 
+```{r}
 earnings_v_education_year_10
 ```
 
@@ -309,7 +319,9 @@ random_forest_on_year_1 |>
 year_1_rf_RMSE <- random_forest_on_year_1 |> 
   augment(new_data = year1_test) |> 
   metrics(truth = y1_earnings, estimate = .pred)
+```
 
+```{r}
 year_1_rf_RMSE
   
 ```
@@ -332,7 +344,9 @@ random_forest_on_year_5 |>
 year_5_rf_RMSE <- random_forest_on_year_5 |> 
   augment(new_data = year5_test) |> 
   metrics(truth = y5_earnings, estimate = .pred)
+```
 
+```{r}
 year_5_rf_RMSE
 
 ```
@@ -351,7 +365,9 @@ random_forest_on_year_10 |>
 year_10_rf_RMSE <- random_forest_on_year_10 |> 
   augment(new_data = year10_test) |> 
   metrics(truth = y10_earnings, estimate = .pred)
+```
 
+```{r}
 year_10_rf_RMSE
 
 ```
@@ -1262,7 +1278,9 @@ branch_paygrade_table <- exp_values %>%
   group_by(level) %>%
   summarise(`Averaged Percentiles` = mean(adjusted_value)) %>%
   arrange(desc(`Averaged Percentiles`))
+```
 
+```{r}
 branch_paygrade_table
 
 ```
