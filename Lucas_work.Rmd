@@ -9,6 +9,7 @@ output: html_document
 library(dplyr)
 library(tidymodels)
 library(ggplot2)
+library(dplyr)
 
 ```
 
@@ -100,24 +101,45 @@ y10_plot
 
 ```
 
+```{r}
+
+recode_paygrade <- function(df) {
+  df |>
+    mutate(
+      paygrade = case_match(
+        as.character(paygrade),
+        "E1" ~ 1, "E2" ~ 2, "E3" ~ 3, "E4" ~ 4, "E5" ~ 5,
+        "E6" ~ 6,
+        .default = NA_real_
+      )
+    ) |>
+    filter(!is.na(paygrade))
+}
+
+Paygrade_reduced_y1  <- recode_paygrade(Paygrade_reduced_y1)
+Paygrade_reduced_y5  <- recode_paygrade(Paygrade_reduced_y5)
+Paygrade_reduced_y10 <- recode_paygrade(Paygrade_reduced_y10)
+
+lm_spec <- linear_reg() |> set_engine("lm")
+degree_df <- data.frame(degree = seq_len(8))
+paygrade_grid <- data.frame(paygrade = seq(1, 6, length.out = 100))
+
+```
+
+```{r}
+Paygrade_reduced_y1
+```
+
 
 
 ```{r}
 # Fitting linear models
 
-lm_spec <- linear_reg() |> set_engine("lm")
-
-Paygrade_y1 <- Paygrade_reduced_y1 |>
-  mutate(paygrade = as.character(paygrade)) |>
-  filter(grepl("^E\\d+$", paygrade)) |>
-  mutate(grade_num = as.numeric(sub("^E", "", paygrade)))
-
 set.seed(123)
-Paygrade_y1_10foldcv <- vfold_cv(Paygrade_y1, v = 10)
-degree_df <- data.frame(degree = seq_len(8))
+Paygrade_y1_10foldcv <- vfold_cv(Paygrade_reduced_y1, v = 10)
 
-poly_rec_y1 <- recipe(y1_p50_earnings ~ grade_num, data = Paygrade_y1) |>
-  step_poly(grade_num, degree = tune::tune("degree"))
+poly_rec_y1 <- recipe(y1_p50_earnings ~ paygrade, data = Paygrade_reduced_y1) |>
+  step_poly(paygrade, degree = tune::tune("degree"))
 
 poly_wf_y1 <- workflow() |>
   add_model(lm_spec) |>
@@ -138,39 +160,36 @@ poly_tune_y1 |>
 show_best(poly_tune_y1, metric = "rmse", n = 1)
 
 poly_final_y1 <- finalize_workflow(poly_wf_y1, select_best(poly_tune_y1, metric = "rmse"))
-poly_final_fit_y1 <- fit(poly_final_y1, data = Paygrade_y1)
+poly_final_fit_y1 <- fit(poly_final_y1, data = Paygrade_reduced_y1)
 
 poly_final_fit_y1 |> tidy()
 poly_final_fit_y1 |> glance()
 
-grade_grid <- data.frame(grade_num = seq(1, 6, length.out = 100))
-
 bind_cols(
-  augment(poly_final_fit_y1, new_data = grade_grid),
-  predict(poly_final_fit_y1, new_data = grade_grid, type = "conf_int")
-) -> paygrade_pred_poly_final_y1
+  predict(poly_final_fit_y1, new_data = paygrade_grid),
+  predict(poly_final_fit_y1, new_data = paygrade_grid, type = "conf_int"),
+  paygrade_grid
+) -> paygrade_pred_y1
 
-Paygrade_y1 |>
+Paygrade_reduced_y1 |>
   ggplot() +
-  geom_point(aes(grade_num, y1_p50_earnings), alpha = .3) +
-  geom_line(aes(grade_num, .pred), data = paygrade_pred_poly_final_y1) +
-  geom_line(aes(grade_num, .pred_lower), data = paygrade_pred_poly_final_y1, colour = "blue", lty = 2) +
-  geom_line(aes(grade_num, .pred_upper), data = paygrade_pred_poly_final_y1, colour = "blue", lty = 2) +
-  scale_x_continuous(breaks = 1:9, labels = paste0("E", 1:9))
+  geom_point(aes(paygrade, y1_p50_earnings), alpha = .3) +
+  geom_line(aes(paygrade, .pred), data = paygrade_pred_y1) +
+  geom_line(aes(paygrade, .pred_lower), data = paygrade_pred_y1, colour = "blue", lty = 2) +
+  geom_line(aes(paygrade, .pred_upper), data = paygrade_pred_y1, colour = "blue", lty = 2) +
+  scale_x_continuous(breaks = 1:6, labels = paste0("E", 1:6))
 
 ```
 
+
+
 ```{r}
-Paygrade_y5 <- Paygrade_reduced_y5 |>
-  mutate(paygrade = as.character(paygrade)) |>
-  filter(grepl("^E\\d+$", paygrade)) |>
-  mutate(grade_num = as.numeric(sub("^E", "", paygrade)))
 
 set.seed(123)
-Paygrade_y5_10foldcv <- vfold_cv(Paygrade_y5, v = 10)
+Paygrade_y5_10foldcv <- vfold_cv(Paygrade_reduced_y5, v = 10)
 
-poly_rec_y5 <- recipe(y5_p50_earnings ~ grade_num, data = Paygrade_y5) |>
-  step_poly(grade_num, degree = tune::tune("degree"))
+poly_rec_y5 <- recipe(y5_p50_earnings ~ paygrade, data = Paygrade_reduced_y5) |>
+  step_poly(paygrade, degree = tune::tune("degree"))
 
 poly_wf_y5 <- workflow() |>
   add_model(lm_spec) |>
@@ -191,38 +210,36 @@ poly_tune_y5 |>
 show_best(poly_tune_y5, metric = "rmse", n = 1)
 
 poly_final_y5 <- finalize_workflow(poly_wf_y5, select_best(poly_tune_y5, metric = "rmse"))
-poly_final_fit_y5 <- fit(poly_final_y5, data = Paygrade_y5)
+poly_final_fit_y5 <- fit(poly_final_y5, data = Paygrade_reduced_y5)
 
 poly_final_fit_y5 |> tidy()
 poly_final_fit_y5 |> glance()
 
 bind_cols(
-  augment(poly_final_fit_y5, new_data = grade_grid),
-  predict(poly_final_fit_y5, new_data = grade_grid, type = "conf_int")
-) -> paygrade_pred_poly_final_y5
+  predict(poly_final_fit_y5, new_data = paygrade_grid),
+  predict(poly_final_fit_y5, new_data = paygrade_grid, type = "conf_int"),
+  paygrade_grid
+) -> paygrade_pred_y5
 
-Paygrade_y5 |>
+Paygrade_reduced_y5 |>
   ggplot() +
-  geom_point(aes(grade_num, y5_p50_earnings), alpha = .3) +
-  geom_line(aes(grade_num, .pred), data = paygrade_pred_poly_final_y5) +
-  geom_line(aes(grade_num, .pred_lower), data = paygrade_pred_poly_final_y5, colour = "blue", lty = 2) +
-  geom_line(aes(grade_num, .pred_upper), data = paygrade_pred_poly_final_y5, colour = "blue", lty = 2) +
+  geom_point(aes(paygrade, y5_p50_earnings), alpha = .3) +
+  geom_line(aes(paygrade, .pred), data = paygrade_pred_y5) +
+  geom_line(aes(paygrade, .pred_lower), data = paygrade_pred_y5, colour = "blue", lty = 2) +
+  geom_line(aes(paygrade, .pred_upper), data = paygrade_pred_y5, colour = "blue", lty = 2) +
   scale_x_continuous(breaks = 1:9, labels = paste0("E", 1:9))
+
 ```
 
 
 `
 ```{r}
-Paygrade_y10 <- Paygrade_reduced_y10 |>
-  mutate(paygrade = as.character(paygrade)) |>
-  filter(grepl("^E\\d+$", paygrade)) |>
-  mutate(grade_num = as.numeric(sub("^E", "", paygrade)))
 
 set.seed(123)
-Paygrade_y10_10foldcv <- vfold_cv(Paygrade_y10, v = 10)
+Paygrade_y10_10foldcv <- vfold_cv(Paygrade_reduced_y10, v = 10)
 
-poly_rec_y10 <- recipe(y10_p50_earnings ~ grade_num, data = Paygrade_y10) |>
-  step_poly(grade_num, degree = tune::tune("degree"))
+poly_rec_y10 <- recipe(y10_p50_earnings ~ paygrade, data = Paygrade_reduced_y10) |>
+  step_poly(paygrade, degree = tune::tune("degree"))
 
 poly_wf_y10 <- workflow() |>
   add_model(lm_spec) |>
@@ -243,28 +260,33 @@ poly_tune_y10 |>
 show_best(poly_tune_y10, metric = "rmse", n = 1)
 
 poly_final_y10 <- finalize_workflow(poly_wf_y10, select_best(poly_tune_y10, metric = "rmse"))
-poly_final_fit_y10 <- fit(poly_final_y10, data = Paygrade_y10)
+poly_final_fit_y10 <- fit(poly_final_y10, data = Paygrade_reduced_y10)
 
 poly_final_fit_y10 |> tidy()
 poly_final_fit_y10 |> glance()
 
 bind_cols(
-  augment(poly_final_fit_y10, new_data = grade_grid),
-  predict(poly_final_fit_y10, new_data = grade_grid, type = "conf_int")
-) -> paygrade_pred_poly_final_y10
+  predict(poly_final_fit_y10, new_data = paygrade_grid),
+  predict(poly_final_fit_y10, new_data = paygrade_grid, type = "conf_int"),
+  paygrade_grid
+) -> paygrade_pred_y10
 
-Paygrade_y10 |>
+Paygrade_reduced_y10 |>
   ggplot() +
-  geom_point(aes(grade_num, y10_p50_earnings), alpha = .3) +
-  geom_line(aes(grade_num, .pred), data = paygrade_pred_poly_final_y10) +
-  geom_line(aes(grade_num, .pred_lower), data = paygrade_pred_poly_final_y10, colour = "blue", lty = 2) +
-  geom_line(aes(grade_num, .pred_upper), data = paygrade_pred_poly_final_y10, colour = "blue", lty = 2) +
+  geom_point(aes(paygrade, y10_p50_earnings), alpha = .3) +
+  geom_line(aes(paygrade, .pred), data = paygrade_pred_y10) +
+  geom_line(aes(paygrade, .pred_lower), data = paygrade_pred_y10, colour = "blue", lty = 2) +
+  geom_line(aes(paygrade, .pred_upper), data = paygrade_pred_y10, colour = "blue", lty = 2) +
   scale_x_continuous(breaks = 1:9, labels = paste0("E", 1:9))
 
 ```
 
 
-
+| Model | Ideal degree | Intercept | Paygrade_poly_1 | Paygrade_poly_2 | Paygrade_poly_3 | Paygrade_poly_4 |
+|:--------------|:-------------:|:-------------:|:-------------:|:-------------:|:-------------:|:-------------:|
+| y1_p50_earnings | 4 |  |  |  |  |  |
+| y5_p50_earnings | 4 |  |  |  |  |  |
+| y10_p50_earnings | 4 |  |  |  |  |  |
 
 
 
