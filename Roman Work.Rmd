@@ -386,3 +386,5 @@ branch_paygrade_table <- exp_values %>%
 | 10   |     75     | 52560.38 |  58534.47   | 60787.24  | 63221.53 | 57523.81 |
 
 
+> From all of this we can clearly see that the branch of the military that you are a part of has a significant impact on your expected future earnings, with the most extreme cases displaying a difference of approximately $10,000 difference (when not accounting for cohort and paygrade) in earnings at the 10 year and 75th percentile mark.
+
