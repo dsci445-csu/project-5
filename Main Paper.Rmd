@@ -1489,4 +1489,4 @@ kable(gap_table,
 
 ```
 
-The coefficients of the first table can be fit to the polynomial model to find out what the expected difference in the 50th percentile earnings would be for each jump in paygrade (and corresponding rank).
+The coefficients of the first table can be fit to the polynomial model to find out what the expected difference in the 50th percentile earnings would be for each jump in paygrade (and corresponding rank). From this data we can clearly see that the rank achieved during military service does have an impact on the 50th percentile of post service earnings, and that for each time the rank is moved up, there is an increase to varying degrees of earnings. This is an effect that is held constant for one year out, five years out, and ten years out. 
