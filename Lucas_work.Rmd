@@ -9,7 +9,6 @@ output: html_document
 library(dplyr)
 library(tidymodels)
 library(ggplot2)
-library(dplyr)
 
 ```
 
@@ -280,6 +279,30 @@ Paygrade_reduced_y10 |>
   scale_x_continuous(breaks = 1:9, labels = paste0("E", 1:9))
 
 ```
+
+```{r}
+
+best_y1  <- select_best(poly_tune_y1,  metric = "rmse")
+best_y5  <- select_best(poly_tune_y5,  metric = "rmse")
+best_y10 <- select_best(poly_tune_y10, metric = "rmse")
+
+coef_table <- bind_rows(
+  tidy(poly_final_fit_y1)  |> mutate(Model = "y1_p50_earnings",  `Ideal degree` = best_y1$degree),
+  tidy(poly_final_fit_y5)  |> mutate(Model = "y5_p50_earnings",  `Ideal degree` = best_y5$degree),
+  tidy(poly_final_fit_y10) |> mutate(Model = "y10_p50_earnings", `Ideal degree` = best_y10$degree)
+) |>
+  mutate(term = recode(term, "(Intercept)" = "Intercept")) |>
+  select(Model, `Ideal degree`, term, estimate) |>
+  pivot_wider(names_from = term, values_from = estimate) |>
+  select(Model, `Ideal degree`, Intercept,
+         paygrade_poly_1, paygrade_poly_2, paygrade_poly_3, paygrade_poly_4)
+
+kable(coef_table,
+      digits = 2,
+      align = c("l", "c", "c", "c", "c", "c", "c"))
+
+```
+
 
 
 | Model | Ideal degree | Intercept | Paygrade_poly_1 | Paygrade_poly_2 | Paygrade_poly_3 | Paygrade_poly_4 |
