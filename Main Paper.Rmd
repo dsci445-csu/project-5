@@ -70,7 +70,7 @@ It was not possible to assimilate the data from the multiple characteristic cate
 
 ## Veterans Employment Outcomes Analysis: Education
 
-> Main Question: What impact does the level of education at the time of enlistment have on post-service employment earnings?
+- **Main Question:** What impact does the level of education at the time of enlistment have on post-service employment earnings?
 
 ### Parameters Used For Education As A Predictor To Post-Service Employment
 
@@ -517,110 +517,21 @@ final_fit_knn_y10 <- knn_wf_y10_earnings |>
 collect_metrics(final_fit_knn_y10)$.estimate[[1]]
 
 ```
+
 | Model | Test RMSE | Best Tuning Parameter |
 |:--------------|:-------------:|:-------------:|
-| Random Forest | `r format(round(year_10_rf_RMSE$.estimate[1]), big.mark = ",")` | N/A |
+| Random Forest | `r format(round(year_10_rf_RMSE$.estimate[1]), big.mark = ",")` "NOT CROSS VALIDATED" | N/A |
 | Standard MLR with interaction terms on earnings |  `r format(round(metrics_mlr_y10$.estimate[[1]]), big.mark = ",")` | N/A |
-| Ridge Regression | `r format(y10_ridge_best_fit_RMSE$.estimate, big.mark = ",")` | `r format(round(best_ridge_y10_earnings$penalty), big.mark = ",")` |
-| KNN | `r format(collect_metrics(final_fit_knn_y10)$.estimate[[1]], big.mark = ",")` | `r format(round(best_knn_y10_earnings$neighbors), big.mark = ",")` |
-
-
-## Veterans Employment Outcomes Analysis: Paygrade
-
-> Main Question: Does the rank achieved during military service impact post military earnings?
-
-```{r, include=F, echo=FALSE}
-# loading all of the data in
-
-Paygrade <- read.csv("veo_paygrade.csv")
-
-```
-
-```{r, include=F, echo=FALSE}
-# Preliminary work for the data
-
-# summary(Paygrade)
-
-# This is a regression problem, so the status variables can be removed and the cohort as well. 
-
-Paygrade_reduced <- Paygrade %>% select(paygrade, y1_emp, y5_emp, y10_emp, y1_nonemp, y5_nonemp,y10_nonemp,y1_p25_earnings,y5_p25_earnings,y10_p25_earnings,y1_p50_earnings,
-y5_p50_earnings, y10_p50_earnings,y1_p75_earnings, y5_p75_earnings,y10_p75_earnings
-)
-
-# The paygrades have the bins of E1-E9, E7-E9, E1-E5, and E6-E9. These can all be filtered out so that we can get drill down further.
-Paygrade_reduced <- Paygrade_reduced %>% filter(!paygrade %in% c("E1-E9", "E7-E9", "E1-E5","E6-E9"))
-
-# Turned the paygrade into a factor for the plots.
-Paygrade_reduced$paygrade <- as.factor(Paygrade_reduced$paygrade)
-
-# Seperate the data into groups by year: 
-Paygrade_reduced_y1 <- Paygrade_reduced %>% select(paygrade, y1_emp, y1_nonemp, y1_p25_earnings, y1_p50_earnings, y1_p75_earnings)
-Paygrade_reduced_y5 <- Paygrade_reduced %>% select(paygrade, y5_emp, y5_nonemp, y5_p25_earnings, y5_p50_earnings, y5_p75_earnings)
-Paygrade_reduced_y10 <- Paygrade_reduced %>% select(paygrade, y10_emp, y10_nonemp, y10_p25_earnings, y10_p50_earnings, y10_p75_earnings)
-
-#Drop all of the NA values:
-Paygrade_reduced_y1 <- na.omit(Paygrade_reduced_y1) # 376 observations
-Paygrade_reduced_y5 <- na.omit(Paygrade_reduced_y5) # 308 observations
-Paygrade_reduced_y10 <- na.omit(Paygrade_reduced_y10) # 206 observations
-
-```
-
-```{r, include=F, echo=FALSE}
-#plots
-
-y1_plot <- Paygrade_reduced_y1 %>%
-  pivot_longer(
-    cols = c(y1_emp, y1_nonemp, y1_p25_earnings, y1_p50_earnings, y1_p75_earnings),
-    names_to = "variable",
-    values_to = "value"
-  )
-
-y1_plot <- ggplot(y1_plot, aes(x = paygrade, y = value, color = variable, group = variable)) +
-  geom_line() +
-  geom_point()
-
-y5_plot <- Paygrade_reduced_y5 %>%
-  pivot_longer(
-    cols = c(y5_emp, y5_nonemp, y5_p25_earnings, y5_p50_earnings, y5_p75_earnings),
-    names_to = "variable",
-    values_to = "value"
-  )
-
-y5_plot <- ggplot(y5_plot, aes(x = paygrade, y = value, color = variable, group = variable)) +
-  geom_line() +
-  geom_point()
-
-y10_plot <- Paygrade_reduced_y10 %>%
-  pivot_longer(
-    cols = c(y10_emp, y10_nonemp, y10_p25_earnings, y10_p50_earnings, y10_p75_earnings),
-    names_to = "variable",
-    values_to = "value"
-  )
-
-y10_plot <- ggplot(y10_plot, aes(x = paygrade, y = value, color = variable, group = variable)) +
-  geom_line() +
-  geom_point()
-
-y1_plot
-y5_plot
-y10_plot
-
-```
-
-```{r}
-# Going to run lasso regression on the data that is left because it will be a regression model that is easier to interpret. 
-
-
-
-```
+| Ridge Regression | `r format(round(y10_ridge_best_fit_RMSE$.estimate), big.mark = ",")` | `r format(best_ridge_y10_earnings$penalty, big.mark = ",")` |
+| KNN | `r format(round(collect_metrics(final_fit_knn_y10)$.estimate[[1]]), big.mark = ",")` | `r format(best_knn_y10_earnings$neighbors, big.mark = ",")` |
 
 ## Veterans Employment Outcomes Analysis: Industry
 
-- **Main Question:** Which industry most veterans with certain characteristics are likely to work in by one-year employment by prediction?
+- **Main Question:** Which industries are veterans with certain characteristics likely to work in post-service?
 
-- **Before prediction:** before predicting the main question by training data and testing data through several models, explore which type of industry hire veteran the most directly without prediction first, this result can be used to compare the prediction one.
+- **Before prediction:** before predicting the main question by training several models, we explored which types of industries hire veterans the most directly through a count based on y1_emp and industry. We can use this result to compare against the models. 
 
-## Parameter used for this question
+## Parameters used for this question
 
 ::: {style="font-size: 80%; line-height: 1.2;"}
 
@@ -660,35 +571,24 @@ veteran_industry <- veteran_industry %>% filter(svc != "0")
 
 > 2.  Change the specific number of industry to specific industry name for prediction after cleaned data.
 
-::: {style="font-size: 80%; line-height: 1.2;"}
+::: {style="font-size: 80%; line-height: 1.1;"}
 
-| Industry Number | Industry Name |
-|:-----------------------|:----------------------------------------------:|
-| 11 | Agriculture, Forestry, Fishing and Hunting |
-| 21 | Mining, Quarrying, and Oil and Gas Extraction |
-| 22 | Utilities |
-| 23 | Construction |
-| 31-33 | Manufacturing |
-| 42 | Wholesale Trade |
-| 44-45 | Retail Trade |
-| 48-49 | Transportation and Warehousing |
-| 51 | Information |
-| 52 | Finance and Insurance |
-| 53 | Real Estate and Rental and Leasing |
-| 54 | Professional, Scientific, and Technical Services |
-| 55 | Management of Companies and Enterprises |
-| 56 | Administrative and Support and Waste Management and Remediation Services |
-| 61 | Educational Services |
-| 62 | Health Care and Social Assistance |
-| 71 | Arts, Entertainment, and Recreation |
-| 72 | Accommodation and Food Services |
-| 81 | Other Services (except Public Administration |
-| 92 | Public Administration |
-| 99 | Federal Government |
-
+| Code  | Industry                             | Code | Industry                                  |
+|:------|:-------------------------------------|:-----|:------------------------------------------|
+| 11    | Agriculture, Forestry, Fishing, Hunting | 54 | Professional, Scientific, Technical Services |
+| 21    | Mining, Quarrying, Oil and Gas       | 55   | Management of Companies                   |
+| 22    | Utilities                            | 56   | Admin, Support, Waste Management          |
+| 23    | Construction                         | 61   | Educational Services                      |
+| 31-33 | Manufacturing                        | 62   | Health Care and Social Assistance         |
+| 42    | Wholesale Trade                      | 71   | Arts, Entertainment, Recreation           |
+| 44-45 | Retail Trade                         | 72   | Accommodation and Food Services           |
+| 48-49 | Transportation and Warehousing       | 81   | Other Services (except Public Admin.)     |
+| 51    | Information                          | 92   | Public Administration                     |
+| 52    | Finance and Insurance                | 99   | Federal Government                        |
+| 53    | Real Estate, Rental, Leasing         |      |                                           |
 :::
 
-```{r, include=T, echo=FALSE}
+```{r, include=T, echo=F}
 
 veteran_industry <- veteran_industry %>%
                     mutate(industry=case_when(
@@ -717,7 +617,7 @@ veteran_industry <- veteran_industry %>%
                     ))
 ```
 
-> 3.After clean the data and changed value to name for industry column, get the type of industry hire veteran most directly without prediction.
+> 3.After cleaning the data and changing values to name for industry column, we got the type of industry which hires veterans the most without prediction.
 
 ```{r, include=T, echo=FALSE}
 industry_hire_count <- veteran_industry %>%
@@ -727,12 +627,11 @@ industry_hire_most <- industry_hire_count %>%
                       slice_max(NumVeteranHired)
 #cat("The type of industry hired veteran most is\n",industry_hire_most$industry, "\ngroup by industry and count the sum of y1_emp.\n")
 ```
-The type of industry hired veteran most is Professional, Scientific, and Technical Services group by industry and count the sum of y1_emp.
+The type of industry which hired veterans most is "Professional, Scientific, and Technical Services" group by industry and count the sum of y1_emp.
 
+## Prediction by Classification Models
 
-## Prediction by Classification Model
-
-> We now know that the professional, scientific, and technical Services" is the biggest employer of Veterans post service when they worked for employer for one year group by industry. But a good exploration of this data set would be to see if we can accurately predict which industry most veterans with certain charachteristics are likely to work in by one-year emploment. So below we will be reviewing several models to find out how closely we can predict industry based on the industry dataset, and compare the models against each other with testing error. Each of the model will have 10-fold CV applied to reduce variance.
+> We now know that the "Professional, Scientific, and Technical Services" is the biggest employer of Veterans post-service after one year. But a good exploration of this data set would be to see if we can accurately predict which industry most veterans with certain charachteristics are likely to work in based on their service branch, earnings after one year, and count of employed veterans after one year. So below we will be reviewing several models to find out how closely we can predict industry based on the industry dataset, and compare the models against each other with testing error. Each of the model will have 10-fold CV applied to reduce variance.
 
 ### Prediction Step:
 
@@ -764,10 +663,6 @@ ver_test <- testing(ver_split)
 > 3.  Implement Random Forests model, LDA model, and SVM model to get the 10-fold cv accuracy, testing accuracy, test error rate by fit these three models. After fit each model, get the type of industry most veterans with certain charachteristics are likely to work in by one-year employment according to the average predicted probability of each industry (highest mean probability represents the top industry for most veterans). Beside, this part will also make graph for each model.
 
 
-
-
-
-
 ```{r, include=T, echo=FALSE}
 # Random Forest:
 num_fold_cv <- trainControl(method="cv", number=10,
@@ -789,10 +684,9 @@ ver_test_rf_accuracy <- mean(ver_test_rf_pred==ver_test$industry)*100
 ver_test_rf_error <- (1-ver_test_rf_accuracy/100)*100
 
 #Display accuracy and error rate
-#cat(sprintf("The 10-fold cv accuracy is %.2f%% in random forests model.\n",max(ver_ranfor$results$Accuracy)*100))
-#cat(sprintf("The testing accuracy is %.2f%% in random forests model.\n",ver_test_rf_accuracy))
-#cat(sprintf("The testing error rate is %.2f%% in random forests model.\n",ver_test_rf_error))
-
+rf_10_cv_accuracy <- max(ver_ranfor$results$Accuracy)*100
+rf_testing_accuracy <- ver_test_rf_accuracy
+rf_testing_error <- ver_test_rf_error
 
 #Combine test characteristics and predicted probabilities
 profile_probs <- ver_test %>%
@@ -819,25 +713,48 @@ top_industry <- industry_summary %>%
                 arrange(desc(mean_probability))
 ```
 
+```{r include=F, echo=F}
 
+importance_df <- varImp(ver_ranfor, scale = FALSE)$importance |> 
+  tibble::rownames_to_column("parameter")
 
-```{r, include=T, echo=F}
-ggplot(top_industry, aes(x = reorder(paste(svc, "| Tercile", y1_p50_income),
+importance_df <- importance_df |> 
+  mutate(parameter = ifelse(startsWith(parameter, "svc"), "svc", parameter)) |> 
+  group_by(parameter) |> 
+  summarise(importance = sum(Overall), .groups = "drop") |> 
+  mutate(rel_importance = importance /max(importance) * 100)
+
+random_forest_parameter_importance_graph <- ggplot(importance_df, aes(x = reorder(parameter, rel_importance),
+                                                                      y = rel_importance)) +
+  geom_col() +
+  coord_flip() +
+  labs(
+    title = "Parameter Importance In RF",
+    x = "Parameter",
+    y = " Relative Importance (Impurity, max = 100)"
+  ) +
+  theme_minimal(base_size = 6)
+
+random_forest_parameter_importance_graph
+```
+
+```{r include=T, echo=F, fig.height=3}
+subgroups_random_forest <- ggplot(top_industry, aes(x = reorder(paste(svc, "| Tercile", y1_p50_income),
                                      mean_probability),
                        y = mean_probability,
                        fill = industry)) + geom_col() + coord_flip() +
   scale_y_continuous(labels = scales::percent_format(accuracy = 1)) +
   labs(
-    title = "Highest-Probability Industry by Subgroup in Random Forests",
+    title = "Highest-Probability Industry by Subgroup in RF",
     x = "Subgroup (svc | Earnings Tercile)",
     y = "Mean Predicted Probability",
     fill = "Top Industry"
   ) +
-  theme_minimal(base_size = 11)
+  theme_minimal(base_size = 6)
+
+subgroups_random_forest + random_forest_parameter_importance_graph
 ```
-
-The Professional Scientific and Technical industry most veterans who were in Army with group by svc and y1_p50_earnings are likely to work in by one-year employment by prediction in Random model(choose the data randomly will cause different result each time).
-
+The subgroup with the highest mean predicted probability is "Retail Trade" among Veterans from the Coast Guard in the lower tercile of the 50th percentile earnings after 1 year post-service with around a 33% predicted probability. This is based on a 10-fold cross validated random forest model with "impurity" as the metric. Here "impurity" refers to the Gini index which measures how mixed the predictor categories are in each node. With the lower values representing groups determined more by a singular predictor. In the Parameter Importance graph we see that parameter with highest importance is y1_50_earnings.
 
 ```{r, include=T, echo=FALSE}
 # LDA model:
@@ -856,9 +773,9 @@ ver_test_lda_accuracy <- mean(ver_test_lda_pred==ver_test$industry)*100
 ver_test_lda_error <- (1-ver_test_lda_accuracy/100)*100
 
 #Display accuracy and error rate
-#cat(sprintf("The 10-fold cv accuracy is %.2f%% in LDA model.\n",max(ver_lda$results$Accuracy)*100))
-#cat(sprintf("The testing accuracy is %.2f%% in LDA model.\n",ver_test_lda_accuracy))
-#cat(sprintf("The testing error rate is %.2f%% in LDA model.\n",ver_test_lda_error))
+lda_10_cv_accuracy <- max(ver_lda$results$Accuracy)*100
+lda_testing_accuary <- ver_test_lda_accuracy
+lda_testing_error <- ver_test_lda_error
 
 
 #Combine test characteristics and predicted probabilities
@@ -887,7 +804,7 @@ top_lda_industry <- industry_lda_summary %>%
 
 
 
-```{r, include=T, echo=F}
+```{r, include=T, echo=F, fig.height=3}
 ggplot(top_lda_industry, aes(x = reorder(paste(svc, "| Tercile", y1_p50_lda_income), mean_probability),
                        y = mean_probability,
                        fill = industry)) +
@@ -900,13 +817,13 @@ ggplot(top_lda_industry, aes(x = reorder(paste(svc, "| Tercile", y1_p50_lda_inco
     y = "Mean Predicted Probability",
     fill = "Top Industry"
   ) +
-  theme_minimal(base_size = 11)
+  theme_minimal(base_size = 6)
 ```
 
-The Professional, Scientific, and Technical Services industry most veterans who were in Army branch served in and y1_p50_earnings are likely to work in by one-year employment by prediction in LDA model(choose the data randomly will cause different result each time).
+The subgroup with the highest mean predicted probability is "Professional, Scientific, and Technical Services" among Veterans from the Army in the upper tercile of the 50th percentile earnings after 1 year post-service with around a 37% predicted probability based on the LDA model.
 
 
-```{r, include=T, echo=F, warning=FALSE}
+```{r, include=F, echo=F, warning=FALSE}
 # SVM model:
 ver_svm_grid <- expand.grid(degree=3, scale=c(0.1, 1.0, 10),
                             C=c(0.3, 0.9, 1.5, 2.1))
@@ -921,7 +838,7 @@ invisible(capture.output({
 }))
 ```
 
-```{r, include=T, echo=F}
+```{r, include=F, echo=F}
 ver_test_svm_prob <- predict(ver_svm, newdata=ver_test, type="prob")
 ver_test_svm_pred <- predict(ver_svm, newdata=ver_test, type="raw")
 
@@ -930,9 +847,9 @@ ver_test_svm_accuracy <- mean(ver_test_svm_pred==ver_test$industry)*100
 ver_test_svm_error <- (1-ver_test_svm_accuracy/100)*100
 
 #Display accuracy and error rate
-#cat(sprintf("The 10-fold cv accuracy is %.2f%% in SVM model.\n",max(ver_svm$results$Accuracy)*100))
-#cat(sprintf("The testing accuracy is %.2f%% in SVM model.\n",ver_test_svm_accuracy))
-#cat(sprintf("The testing error rate is %.2f%% in SVM model.\n",ver_test_svm_error))
+svm_10_cv_accuracy <- max(ver_svm$results$Accuracy)*100
+svm_testing_accuracy <- ver_test_svm_accuracy
+svm_testing_error <- ver_test_svm_error
 
 #Combine test characteristics and predicted probabilities
 profile_svm_probs <- ver_test %>%
@@ -958,9 +875,7 @@ top_svm_industry <- industry_svm_summary %>%
                 arrange(desc(mean_probability))
 ```
 
-
-
-```{r, include=T, echo=F}
+```{r, include=T, echo=F, fig.height=3}
 ggplot(top_svm_industry, aes(x = reorder(paste(svc, "| Tercile", y1_p50_svm_income), mean_probability),
                        y = mean_probability,
                        fill = industry)) + geom_col() + coord_flip() +
@@ -971,26 +886,39 @@ ggplot(top_svm_industry, aes(x = reorder(paste(svc, "| Tercile", y1_p50_svm_inco
     y = "Mean Predicted Probability",
     fill = "Top Industry"
   ) +
-  theme_minimal(base_size = 11)
+  theme_minimal(base_size = 6)
 ```
-
-The Accommodation and Food Services industry most veterans who were in Coast Guard branch with group by svc and y1_p50_earnings are likely to work in by one-year employment by prediction in SVM model(choose the data randomly will cause different result each time).
+The subgroup with the highest mean predicted probability is "Accommodation and Food Services" among Veterans from the Coast Guard in the lower tercile of the 50th percentile earnings after 1 year post-service with around a 34% predicted probability based on the SVM model.
 
 ### Compare Models by RMSE
 
 | Model | 10-fold-Accuracy | Test Accuracy | Test Error Rate | Type of Industry |
 |:--------------|:-------------:|:-------------:|:-------------:|:-------------:|
-| Random Forest | 56.75% | 59.79% | 40.21% | Professional, Scientific, Technical Services |
-| LDA | 35.72% | 26.80% | 73.20% | Professional, Scientific, Technical Services |
-| SVM(Poly) | 32.49% | 30.93% | 69.07% | Accommodation and Food Services |
+| Random Forest | `r format(rf_10_cv_accuracy)` | `r format(rf_testing_accuracy)` | `r format(rf_testing_error)` | Retail trade |
+| LDA | `r format(lda_10_cv_accuracy)` | `r format(lda_testing_accuary)` | `r format(lda_testing_error)` | Professional, Scientific, Technical Services |
+| SVM(Poly) | `r format(svm_10_cv_accuracy)` | `r format(svm_testing_accuracy)` | `r format(svm_testing_error)` | Accommodation and Food Services |
 
-According to the above table, Random Forest model is the best model for predicting industry most veterans with certain characteristics are likely to work in by one-year employment.
+According to the above table, Random Forest model is the best model for predicting industry most veterans with certain characteristics are likely to work in after 1 year post-service.
 
-Roman:
+## Veterans Employment Analysis: Service Branch
 
-Does the branch of the military have a significant impact on future earnings and does that impact increase or decrease as time passes (or as you change income percentiles)?
+- **Main Question:** Does the branch of the military have a significant impact on future earnings and does that impact increase or decrease as time passes (or as you change income percentiles)?
 
-```{r, include=F, echo=FALSE}
+1. Before fitting any models data cleanup must be undergone as there are a lot of aspects of the data set that will not be useful that need to be removed.
+
+> - Remove all observations that average across cohorts, branches, and pay grade (Removes 178 of 528 observations, 350 remain)
+
+> - Removes all status variables (dummy variables for each earnings variable that output a 1 when that row has data for that observation and -1 when it does not)
+
+> - Transforms svc (branch), cohort, and paygrade from characters and integers into factors
+
+> - Remove variables cohort years and paygrade level since all values are identical or aggregated 
+
+> - Create 3 separate data frames for each period of employment (1 year, 1 to 5 years, and 1 to 10 years), this is done both to look at the difference between each time period but also because the number of NA values increase as time progresses so I want to keep as much data as possible for as long as possible 
+
+> - Remove all NA values from the 3 separate data frames (Year 1 data frame contains 331 observations, year 5 contains 265, and year 10 contains 166)
+
+```{r echo=FALSE, include=F}
 
 ### Data cleaning
 
@@ -1035,7 +963,12 @@ paygrade_reduced_y10 <- na.exclude(paygrade_reduced_y10)   # Excludes 184 NA's, 
 
 ```
 
-```{r, include=F, echo=FALSE}
+
+2. When fitting the models I decided to use a series of linear models in order to check the importance of the individual variable svc. The models took the form of 'Year # Percentile ## Earnings ~ svc + cohort + paygrade' with the year and percentile of the model changing between each year and percentile of earnings. I decided to fit a separate model for each percentile for each year to check if the effect that branch had on earning changed over the earnings range. After fitting those I made a reduced model for each one excluding the branch variable. 
+
+> - I then checked the assumptions for the models using diagnostic plots. I only checked the assumptions for the models for 'Year 1 Percentile 50', 'Year 5 Percentile 50', and 'Year 10 Percentile 50' as I believed that the other models would be similar enough to not have to worry about assumption violation if these three models worked. 
+
+```{r echo=FALSE, include=F}
 
 ### Models
 
@@ -1067,8 +1000,36 @@ model_y10_p50_reduced <- lm(y10_p50_earnings ~ cohort + paygrade, data = paygrad
 
 model_y10_p75_full <- lm(y10_p75_earnings ~ svc + cohort + paygrade, data = paygrade_reduced_y10)
 model_y10_p75_reduced <- lm(y10_p75_earnings ~ cohort + paygrade, data = paygrade_reduced_y10)
+```
 
+> - Diagnostic graphs for model 'Year 1 Percentile 50'
 
+```{r echo=FALSE, include=T, fig.height=3.2, fig.width=12}
+### Testing model assumptions
+
+par(mfrow = c(1, 4))
+plot(model_y1_p50_full)
+```
+
+> - Diagnostic graphs for model 'Year 5 Percentile 50'
+
+```{r echo=FALSE, include=T, fig.height=3.2, fig.width=12}
+par(mfrow = c(1, 4))
+plot(model_y5_p50_full)
+```
+
+> - Diagnostic graphs for model 'Year 10 Percentile 50'
+
+```{r echo=FALSE, include=T, fig.height=3.2, fig.width=12}
+par(mfrow = c(1, 4))
+plot(model_y10_p50_full)
+```
+
+> - From all of the diagnostic plots while there are some slights violations in the assumptions I don't believe they are severe enough to cause any major problems.  
+
+> - I then conducted an ANOVA test for each model comparing it to its reduced form and recorded the results in the table below. 
+
+```{r echo=FALSE, include =T, fig.height=3}
 
 ### ANOVA Tests
 
@@ -1084,9 +1045,39 @@ anova_y10_p25 <- anova(model_y10_p25_reduced, model_y10_p25_full)
 anova_y10_p50 <- anova(model_y10_p50_reduced, model_y10_p50_full)
 anova_y10_p75 <- anova(model_y10_p75_reduced, model_y10_p75_full)
 
+anova_results <- data.frame(
+  Year = c("1", "1", "1", "5", "5", "5", "10", "10", "10"),
+  Percentile = c("25", "50", "75", "25", "50", "75", "25", "50", "75"),
+  `Test Statistic` = c(anova_y1_p25$`F`[2],
+               anova_y1_p50$`F`[2],
+               anova_y1_p75$`F`[2],
+               anova_y5_p25$`F`[2],
+               anova_y5_p50$`F`[2],
+               anova_y5_p75$`F`[2],
+               anova_y10_p25$`F`[2],
+               anova_y10_p50$`F`[2],
+               anova_y10_p75$`F`[2]),
+  `P-values` = c(anova_y1_p25$`Pr(>F)`[2],
+               anova_y1_p50$`Pr(>F)`[2],
+               anova_y1_p75$`Pr(>F)`[2],
+               anova_y5_p25$`Pr(>F)`[2],
+               anova_y5_p50$`Pr(>F)`[2],
+               anova_y5_p75$`Pr(>F)`[2],
+               anova_y10_p25$`Pr(>F)`[2],
+               anova_y10_p50$`Pr(>F)`[2],
+               anova_y10_p75$`Pr(>F)`[2])
+)
+
+anova_results |> 
+  mutate(across(P.values, as.character)) |>
+  kable(digits = 2)
 ```
 
-```{r, include=F, echo=FALSE}
+> - One interesting observation that can be made when looking at the test statistic is that in years 1 and 5 as the earnings percentile increases so too does the importance of the branch of the military you are in, this makes sense as in the years immediately following someones military service the more you would expect their career to follow from or be similar to their previous career in the military. This trend does not continue into year 10 as branch is more important for percentile 50 earnings as compared to percentile 75 earnings, which also makes sense as the further in a career you get the more likely it will be different from where you started, hence branch having less of an effect on earnings. 
+
+3. The graph below displays the expected values for income (excluding the effects of paygrade and cohort, only accounts for the branch) broken up by branch and year. On the x-axis it is displaying the different years since military service (1, 5, 10) and on the y-axis is displayed the expected income, with the different lines representing the different branches of the military. 
+
+```{r echo=FALSE, include=T, fig.height=3}
 
 ### Graphs
 
@@ -1101,6 +1092,10 @@ model_list <- list(model_y1_p25_full,
                    model_y10_p25_full,
                    model_y10_p50_full,
                    model_y10_p75_full)
+
+model_list_reduced <- list(model_y1_p50_full,
+                           model_y5_p50_full,
+                           model_y10_p50_full)
 
 exp_values <- map_dfr(model_list, function(model) {
 
@@ -1119,11 +1114,24 @@ exp_values <- map_dfr(model_list, function(model) {
 
 }, .id = "model")
 
+exp_values_reduced <- map_dfr(model_list_reduced, function(model) {
 
+  coefs <- coef(model)
 
+  data.frame(
+    level = c("Army", "Coast Guard", "Air Force", "Marines", "Navy"),
+    adjusted_value = c(
+      coefs["(Intercept)"],
+      coefs["(Intercept)"] + coefs["svcC"],
+      coefs["(Intercept)"] + coefs["svcF"],
+      coefs["(Intercept)"] + coefs["svcM"],
+      coefs["(Intercept)"] + coefs["svcN"]
+    )
+  )
 
+}, .id = "model")
 
-ggplot(exp_values,
+exp_values_graph <- ggplot(exp_values,
        aes(x = model,
            y = adjusted_value,
            color = level,
@@ -1133,7 +1141,29 @@ ggplot(exp_values,
   geom_line() +
   theme_bw() +
   xlab("Models (1-3: Year 1,   4-6: Year 5,   7-9: Year 10)") +
-  ylab("Expected Value")
+  ylab("Expected Income") +
+  ggtitle("Tracking percentile earnings across branches and time")
+
+exp_values_reduced$model <- replace(exp_values_reduced$model, exp_values_reduced$model == 1, "1")
+exp_values_reduced$model <- replace(exp_values_reduced$model, exp_values_reduced$model == 2, "5")
+exp_values_reduced$model <- replace(exp_values_reduced$model, exp_values_reduced$model == 3, "10")
+
+exp_values_reduced$model <- factor(exp_values_reduced$model, levels = c("1", "5", "10"))
+
+exp_values_reduced_graph <- ggplot(exp_values_reduced,
+       aes(x = model,
+           y = adjusted_value,
+           color = level,
+           group = level
+           )) +
+  geom_point() +
+  geom_line() +
+  theme_bw() +
+  xlab("Year") +
+  ylab("Expected Income (50th percentile)") +
+  ggtitle("Tracking earnings across branches and time")
+
+exp_values_reduced_graph
 
 exp_values$model <- replace(exp_values$model, exp_values$model == 1, "Year 1")
 exp_values$model <- replace(exp_values$model, exp_values$model == 2, "Year 1")
@@ -1149,12 +1179,35 @@ exp_values$model <- as.factor(exp_values$model)
 exp_values$level <- as.factor(exp_values$level)
 
 branch_paygrade_table <- exp_values %>%
-  group_by(level) %>%
-  summarise(`Averaged Percentiles` = mean(adjusted_value)) %>%
-  arrange(desc(`Averaged Percentiles`))
+  group_by(level, model) %>%
+  mutate(percentile = recode(
+    row_number(),
+    `1` = 25,
+    `2` = 50,
+    `3` = 75
+  )) %>%
+  ungroup() %>%
+  pivot_wider(
+    names_from = level,
+    values_from = adjusted_value
+  ) %>%
+  kable(digits = 2)
+
+
 ```
 
-```{r}
-branch_paygrade_table
+> - This table shows expected income numbers from the graph above while also showing the values for the 25 and 75 earning percentiles.  
 
-```
+::: {style="font-size: 80%; line-height: 1.2;"}
+| Year | Percentile |   Army   | Coast Guard | Air Force | Marines  |   Navy   |
+|:-----|:----------:|:--------:|:-----------:|:---------:|:--------:|:--------:|
+| 1    |     25     | 15532.62 |  16005.85   | 18915.19  | 17758.48 | 17981.91 |
+| 1    |     50     | 18944.23 |  20420.95   | 24752.23  | 22965.95 | 23177.66 |
+| 1    |     75     | 25421.81 |  25877.47   | 32967.10  | 30714.53 | 30481.95 |
+| 5    |     25     | 20971.20 |  22544.15   | 25144.77  | 24748.70 | 23293.34 |
+| 5    |     50     | 28953.27 |  32324.24   | 35085.77  | 34892.91 | 32811.66 |
+| 5    |     75     | 41002.38 |  45182.82   | 48792.91  | 48807.38 | 45935.23 |
+| 10   |     25     | 24253.17 |  26536.06   | 29244.88  | 29940.02 | 26721.74 |
+| 10   |     50     | 35612.20 |  39680.47   | 42511.06  | 43748.20 | 39497.06 |
+| 10   |     75     | 52560.38 |  58534.47   | 60787.24  | 63221.53 | 57523.81 |
+:::
