@@ -525,94 +525,6 @@ collect_metrics(final_fit_knn_y10)$.estimate[[1]]
 | KNN | `r format(collect_metrics(final_fit_knn_y10)$.estimate[[1]], big.mark = ",")` | `r format(round(best_knn_y10_earnings$neighbors), big.mark = ",")` |
 
 
-## Veterans Employment Outcomes Analysis: Paygrade
-
-> Main Question: Does the rank achieved during military service impact post military earnings?
-
-```{r, include=F, echo=FALSE}
-# loading all of the data in
-
-Paygrade <- read.csv("veo_paygrade.csv")
-
-```
-
-```{r, include=F, echo=FALSE}
-# Preliminary work for the data
-
-# summary(Paygrade)
-
-# This is a regression problem, so the status variables can be removed and the cohort as well. 
-
-Paygrade_reduced <- Paygrade %>% select(paygrade, y1_emp, y5_emp, y10_emp, y1_nonemp, y5_nonemp,y10_nonemp,y1_p25_earnings,y5_p25_earnings,y10_p25_earnings,y1_p50_earnings,
-y5_p50_earnings, y10_p50_earnings,y1_p75_earnings, y5_p75_earnings,y10_p75_earnings
-)
-
-# The paygrades have the bins of E1-E9, E7-E9, E1-E5, and E6-E9. These can all be filtered out so that we can get drill down further.
-Paygrade_reduced <- Paygrade_reduced %>% filter(!paygrade %in% c("E1-E9", "E7-E9", "E1-E5","E6-E9"))
-
-# Turned the paygrade into a factor for the plots.
-Paygrade_reduced$paygrade <- as.factor(Paygrade_reduced$paygrade)
-
-# Seperate the data into groups by year: 
-Paygrade_reduced_y1 <- Paygrade_reduced %>% select(paygrade, y1_emp, y1_nonemp, y1_p25_earnings, y1_p50_earnings, y1_p75_earnings)
-Paygrade_reduced_y5 <- Paygrade_reduced %>% select(paygrade, y5_emp, y5_nonemp, y5_p25_earnings, y5_p50_earnings, y5_p75_earnings)
-Paygrade_reduced_y10 <- Paygrade_reduced %>% select(paygrade, y10_emp, y10_nonemp, y10_p25_earnings, y10_p50_earnings, y10_p75_earnings)
-
-#Drop all of the NA values:
-Paygrade_reduced_y1 <- na.omit(Paygrade_reduced_y1) # 376 observations
-Paygrade_reduced_y5 <- na.omit(Paygrade_reduced_y5) # 308 observations
-Paygrade_reduced_y10 <- na.omit(Paygrade_reduced_y10) # 206 observations
-
-```
-
-```{r, include=F, echo=FALSE}
-#plots
-
-y1_plot <- Paygrade_reduced_y1 %>%
-  pivot_longer(
-    cols = c(y1_emp, y1_nonemp, y1_p25_earnings, y1_p50_earnings, y1_p75_earnings),
-    names_to = "variable",
-    values_to = "value"
-  )
-
-y1_plot <- ggplot(y1_plot, aes(x = paygrade, y = value, color = variable, group = variable)) +
-  geom_line() +
-  geom_point()
-
-y5_plot <- Paygrade_reduced_y5 %>%
-  pivot_longer(
-    cols = c(y5_emp, y5_nonemp, y5_p25_earnings, y5_p50_earnings, y5_p75_earnings),
-    names_to = "variable",
-    values_to = "value"
-  )
-
-y5_plot <- ggplot(y5_plot, aes(x = paygrade, y = value, color = variable, group = variable)) +
-  geom_line() +
-  geom_point()
-
-y10_plot <- Paygrade_reduced_y10 %>%
-  pivot_longer(
-    cols = c(y10_emp, y10_nonemp, y10_p25_earnings, y10_p50_earnings, y10_p75_earnings),
-    names_to = "variable",
-    values_to = "value"
-  )
-
-y10_plot <- ggplot(y10_plot, aes(x = paygrade, y = value, color = variable, group = variable)) +
-  geom_line() +
-  geom_point()
-
-y1_plot
-y5_plot
-y10_plot
-
-```
-
-```{r}
-# Going to run lasso regression on the data that is left because it will be a regression model that is easier to interpret. 
-
-
-
-```
 
 ## Veterans Employment Outcomes Analysis: Industry
 
@@ -1158,3 +1070,290 @@ branch_paygrade_table <- exp_values %>%
 branch_paygrade_table
 
 ```
+
+## Veterans Employment Outcomes Analysis: Paygrade
+
+> Main Question: Does the rank achieved during military service impact post military earnings?
+
+
+
+```{r}
+# loading all of the data in
+
+Paygrade <- read.csv("veo_paygrade.csv")
+
+```
+
+Does the rank achieved during military service impact post military earnings?
+
+For this question I first separated out values that weren't as relevant to this question first into dataframes that could be worked with. 
+
+```{r}
+# Preliminary work for the data
+
+# This is a regression problem, so the status variables can be removed and the cohort as well. 
+
+Paygrade_reduced <- Paygrade %>% select(paygrade, y1_emp, y5_emp, y10_emp, y1_nonemp, y5_nonemp,y10_nonemp,y1_p25_earnings,y5_p25_earnings,y10_p25_earnings,y1_p50_earnings,
+y5_p50_earnings, y10_p50_earnings,y1_p75_earnings, y5_p75_earnings,y10_p75_earnings
+)
+
+# The paygrades have the bins of E1-E9, E7-E9, E1-E5, and E6-E9. These can all be filtered out so that we can get drill down further.
+Paygrade_reduced <- Paygrade_reduced %>% filter(!paygrade %in% c("E1-E9", "E7-E9", "E1-E5","E6-E9"))
+
+# Separate the data into groups by year: 
+Paygrade_reduced_y1 <- Paygrade_reduced %>% select(paygrade, y1_emp, y1_nonemp, y1_p25_earnings, y1_p50_earnings, y1_p75_earnings)
+Paygrade_reduced_y5 <- Paygrade_reduced %>% select(paygrade, y5_emp, y5_nonemp, y5_p25_earnings, y5_p50_earnings, y5_p75_earnings)
+Paygrade_reduced_y10 <- Paygrade_reduced %>% select(paygrade, y10_emp, y10_nonemp, y10_p25_earnings, y10_p50_earnings, y10_p75_earnings)
+
+#Drop all of the NA values:
+Paygrade_reduced_y1 <- na.omit(Paygrade_reduced_y1) # 376 observations
+Paygrade_reduced_y5 <- na.omit(Paygrade_reduced_y5) # 308 observations
+Paygrade_reduced_y10 <- na.omit(Paygrade_reduced_y10) # 206 observations
+
+```
+
+In order to fit polynomial models, the paygrade variable has to converted into a number. 
+
+```{r, include=F, echo=FALSE}
+
+recode_paygrade <- function(df) {
+  df |>
+    mutate(
+      paygrade = case_match(
+        as.character(paygrade),
+        "E1" ~ 1, "E2" ~ 2, "E3" ~ 3, "E4" ~ 4, "E5" ~ 5,
+        "E6" ~ 6,
+        .default = NA_real_
+      )
+    ) |>
+    filter(!is.na(paygrade))
+}
+
+Paygrade_reduced_y1  <- recode_paygrade(Paygrade_reduced_y1)
+Paygrade_reduced_y5  <- recode_paygrade(Paygrade_reduced_y5)
+Paygrade_reduced_y10 <- recode_paygrade(Paygrade_reduced_y10)
+
+lm_spec <- linear_reg() |> set_engine("lm")
+degree_df <- data.frame(degree = seq_len(8))
+paygrade_grid <- data.frame(paygrade = seq(1, 6, length.out = 100))
+
+```
+
+Fitting the linear models for each year: 
+
+```{r, include=F, echo=FALSE}
+
+set.seed(123)
+Paygrade_y1_10foldcv <- vfold_cv(Paygrade_reduced_y1, v = 10)
+
+poly_rec_y1 <- recipe(y1_p50_earnings ~ paygrade, data = Paygrade_reduced_y1) |>
+  step_poly(paygrade, degree = tune::tune("degree"))
+
+poly_wf_y1 <- workflow() |>
+  add_model(lm_spec) |>
+  add_recipe(poly_rec_y1)
+
+poly_tune_y1 <- poly_wf_y1 |>
+  tune_grid(grid = degree_df, resamples = Paygrade_y1_10foldcv)
+
+poly_tune_y1 |>
+  collect_metrics() |>
+  select(degree, .metric, mean) |>
+  pivot_wider(names_from = .metric, values_from = mean) |>
+  mutate(mse = rmse^2) |>
+  ggplot() +
+  geom_line(aes(degree, mse)) +
+  geom_point(aes(degree, mse))
+
+show_best(poly_tune_y1, metric = "rmse", n = 1)
+
+poly_final_y1 <- finalize_workflow(poly_wf_y1, select_best(poly_tune_y1, metric = "rmse"))
+poly_final_fit_y1 <- fit(poly_final_y1, data = Paygrade_reduced_y1)
+
+poly_final_fit_y1 |> tidy()
+poly_final_fit_y1 |> glance()
+
+bind_cols(
+  predict(poly_final_fit_y1, new_data = paygrade_grid),
+  predict(poly_final_fit_y1, new_data = paygrade_grid, type = "conf_int"),
+  paygrade_grid
+) -> paygrade_pred_y1
+
+Y1_p50_earnings_plot <- Paygrade_reduced_y1 |>
+  ggplot() +
+  geom_point(aes(paygrade, y1_p50_earnings), alpha = .3) +
+  geom_line(aes(paygrade, .pred), data = paygrade_pred_y1) +
+  scale_x_continuous(breaks = 1:6, labels = paste0("E", 1:6)) +
+  labs(title="Polynomial model of earnings relating to paygrade",x="Paygrade",y="Year 1 50th percentile earnings")
+
+```
+
+```{r, include=F, echo=FALSE}
+
+set.seed(123)
+Paygrade_y5_10foldcv <- vfold_cv(Paygrade_reduced_y5, v = 10)
+
+poly_rec_y5 <- recipe(y5_p50_earnings ~ paygrade, data = Paygrade_reduced_y5) |>
+  step_poly(paygrade, degree = tune::tune("degree"))
+
+poly_wf_y5 <- workflow() |>
+  add_model(lm_spec) |>
+  add_recipe(poly_rec_y5)
+
+poly_tune_y5 <- poly_wf_y5 |>
+  tune_grid(grid = degree_df, resamples = Paygrade_y5_10foldcv)
+
+poly_tune_y5 |>
+  collect_metrics() |>
+  select(degree, .metric, mean) |>
+  pivot_wider(names_from = .metric, values_from = mean) |>
+  mutate(mse = rmse^2) |>
+  ggplot() +
+  geom_line(aes(degree, mse)) +
+  geom_point(aes(degree, mse))
+
+show_best(poly_tune_y5, metric = "rmse", n = 1)
+
+poly_final_y5 <- finalize_workflow(poly_wf_y5, select_best(poly_tune_y5, metric = "rmse"))
+poly_final_fit_y5 <- fit(poly_final_y5, data = Paygrade_reduced_y5)
+
+poly_final_fit_y5 |> tidy()
+poly_final_fit_y5 |> glance()
+
+bind_cols(
+  predict(poly_final_fit_y5, new_data = paygrade_grid),
+  predict(poly_final_fit_y5, new_data = paygrade_grid, type = "conf_int"),
+  paygrade_grid
+) -> paygrade_pred_y5
+
+Y5_p50_earnings_plot <- Paygrade_reduced_y5 |>
+  ggplot() +
+  geom_point(aes(paygrade, y5_p50_earnings), alpha = .3) +
+  geom_line(aes(paygrade, .pred), data = paygrade_pred_y5) +
+  scale_x_continuous(breaks = 1:9, labels = paste0("E", 1:9)) +
+  labs(title="Polynomial model of earnings relating to paygrade",x="Paygrade",y="Year 5 50th percentile earnings")
+
+```
+
+```{r, include=F, echo=FALSE}
+
+set.seed(123)
+Paygrade_y10_10foldcv <- vfold_cv(Paygrade_reduced_y10, v = 10)
+
+poly_rec_y10 <- recipe(y10_p50_earnings ~ paygrade, data = Paygrade_reduced_y10) |>
+  step_poly(paygrade, degree = tune::tune("degree"))
+
+poly_wf_y10 <- workflow() |>
+  add_model(lm_spec) |>
+  add_recipe(poly_rec_y10)
+
+poly_tune_y10 <- poly_wf_y10 |>
+  tune_grid(grid = degree_df, resamples = Paygrade_y10_10foldcv)
+
+poly_tune_y10 |>
+  collect_metrics() |>
+  select(degree, .metric, mean) |>
+  pivot_wider(names_from = .metric, values_from = mean) |>
+  mutate(mse = rmse^2) |>
+  ggplot() +
+  geom_line(aes(degree, mse)) +
+  geom_point(aes(degree, mse))
+
+show_best(poly_tune_y10, metric = "rmse", n = 1)
+
+poly_final_y10 <- finalize_workflow(poly_wf_y10, select_best(poly_tune_y10, metric = "rmse"))
+poly_final_fit_y10 <- fit(poly_final_y10, data = Paygrade_reduced_y10)
+
+poly_final_fit_y10 |> tidy()
+poly_final_fit_y10 |> glance()
+
+bind_cols(
+  predict(poly_final_fit_y10, new_data = paygrade_grid),
+  predict(poly_final_fit_y10, new_data = paygrade_grid, type = "conf_int"),
+  paygrade_grid
+) -> paygrade_pred_y10
+
+Y10_p50_earnings_plot <- Paygrade_reduced_y10 |>
+  ggplot() +
+  geom_point(aes(paygrade, y10_p50_earnings), alpha = .3) +
+  geom_line(aes(paygrade, .pred), data = paygrade_pred_y10) +
+  scale_x_continuous(breaks = 1:9, labels = paste0("E", 1:9)) +
+  labs(title="Polynomial model of earnings relating to paygrade",x="Paygrade",y="Year 10 50th percentile earnings")
+
+```
+
+Plots of the polynomial model: 
+
+```{r}
+
+Y1_p50_earnings_plot
+Y5_p50_earnings_plot
+Y10_p50_earnings_plot
+
+```
+
+From these plots we call pull out each of the model factors for fitting 
+
+```{r, include=F, echo=FALSE}
+
+best_y1  <- select_best(poly_tune_y1,  metric = "rmse")
+best_y5  <- select_best(poly_tune_y5,  metric = "rmse")
+best_y10 <- select_best(poly_tune_y10, metric = "rmse")
+
+coef_table <- bind_rows(
+  tidy(poly_final_fit_y1)  |> mutate(Model = "y1_p50_earnings",  `Ideal degree` = best_y1$degree),
+  tidy(poly_final_fit_y5)  |> mutate(Model = "y5_p50_earnings",  `Ideal degree` = best_y5$degree),
+  tidy(poly_final_fit_y10) |> mutate(Model = "y10_p50_earnings", `Ideal degree` = best_y10$degree)
+) |>
+  mutate(term = recode(term, "(Intercept)" = "Intercept")) |>
+  select(Model, `Ideal degree`, term, estimate) |>
+  pivot_wider(names_from = term, values_from = estimate) |>
+  select(Model, `Ideal degree`, Intercept,
+         paygrade_poly_1, paygrade_poly_2, paygrade_poly_3, paygrade_poly_4)
+
+```
+
+```{r}
+kable(coef_table,
+      digits = 2,
+      align = c("l", "c", "c", "c", "c", "c", "c"))
+```
+
+
+```{r, include=F, echo=FALSE}
+
+grades <- data.frame(paygrade = 1:6)
+
+gap_table <- bind_rows(
+  bind_cols(grades, predict(poly_final_fit_y1,  new_data = grades)) |> mutate(Model = "y1_p50_earnings"),
+  bind_cols(grades, predict(poly_final_fit_y5,  new_data = grades)) |> mutate(Model = "y5_p50_earnings"),
+  bind_cols(grades, predict(poly_final_fit_y10, new_data = grades)) |> mutate(Model = "y10_p50_earnings")
+) |>
+  group_by(Model) |>
+  arrange(paygrade, .by_group = TRUE) |>
+  mutate(gap = .pred - lag(.pred),
+         step = paste0("E", paygrade - 1, " to E", paygrade)) |>
+  ungroup() |>
+  filter(!is.na(gap)) |>
+  select(Model, step, gap) |>
+  pivot_wider(names_from = step, values_from = gap) |>
+  left_join(
+    coef_table |> select(Model, `Ideal degree`),
+    by = "Model"
+  ) |>
+  relocate(`Ideal degree`, .after = Model)
+
+```
+
+```{r}
+
+kable(gap_table,
+      digits = 0,
+      format.args = list(big.mark = ","),
+      align = c("l", rep("c", ncol(gap_table) - 1)))
+
+```
+
+
+From this kable table we can see what the impact on the 50th percentile median earnings is of the change in rank at each grade change.
+
