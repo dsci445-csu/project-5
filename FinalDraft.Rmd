@@ -1,5 +1,1494 @@
 ---
-title: "FinalDraft"
+title: "Veterans Employment Outcomes Analysis"
+author: "Alejandro Lopez, Lucas Hartney, Mi Zheng, Roman Mumford"
+date: "2026-12-14"
 output: pdf_document
 ---
 
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+set.seed(445)
+library(tidyverse) 
+library(knitr)
+library(tidymodels)
+library(pls)
+library(leaps)
+library(scales)
+library(dplyr)
+library(tidyr)
+library(discrim)
+library(readxl)
+library(rpart.plot)
+library(GGally)
+library(rsample)
+library(ISLR)
+library(caret)
+library(e1071)
+library(DataExplorer)
+library(ggplot2)
+library(purrr)
+library(vip)
+library(kableExtra)
+library(patchwork)
+```
+
+# Preface
+
+> The United States Census Bureau recently released the Veteran Employment Outcomes (VEO). It provides labor market, earnings and employment outcomes of discharged veterans. The VEO is separated into separate accumulations of earnings and national employment figures based on defining characteristics. Each defining characteristic data set is compared against employment figures for honorably discharged veterans of each branch of the military. This project is focused on an exploration of the defining characteristics and their relationships with mean employment outcomes of veterans in the US. The data sets are diverse in observation quantities and observation quality, so it is not possible to coalesce them all into a single data set without access to the database from which they were queried. Because of this we chose to engage with the defining characteristics individually, and train our models with one defining characteristic as the predictor parameter of interest while working to improve the interpretation and prediction capacity of it's impact on the chosen response parameter.
+
+# Data Considerations
+
+1.  What nuances in how the parameters were gathered are important to consider?
+
+The biggest consideration in interpretation to consider with this data set, is that each observation is actually an aggregation from Veteran's who fit all of the characteristics. This means that we will not be able make predictions on an individual basis i.e for a individual veteran. But we should be able to capture and analyze the larger trends.
+
+2.  Based on how the data was collected, how do we need to adjust the interpretive statements we make from our models?
+
+We will address our results as general accumulations not reflecting any individual veteran. Additionally, the whole analysis is an exploratory statistical analysis. This means that we cannot make any arguments about causation, or definitively state the strength of associations.
+
+3.  Why was it not possible to join the data sets?
+
+It was not possible to assimilate the data from the multiple characteristic category CSVs into one data-frame with all the characteristics. This is due to:
+
+- No unique identifier or key shared across the csv files that could be used to merge the files.
+
+- Within the VEO_data_notices released alongside the data a note is stated:
+
+  - "Economic outcomes are aggregated across time and veteran characteristic categories to provide statistics across broader groupings veterans (e.g. all cohorts, all branches of service). These aggregations are done independently within each table. Due to data quality suppressions and noise infusion, both earnings percentiles and count totals vary across tables for common groupings of veterans. We recommend count totals are used from tables with the finest cohort groupings to minimize the effect of these inconsistencies." Effectively this means that calculated values may differ from table to table even when all characteristics are correctly aligned. There is no way to coalesce all the CSVs without access to querying the original database.
+  
+## Data Cleaning And Data-frame Setup
+
+> In order to properly fit models to the data, several data cleaning and editing steps have to be taken. This is a summary of the general steps taken to clean and set up each section:
+
+1.  All of the status_y columns removed as they only reflect a binary representation of whether data is available for that particular observation in it's respective column designation.
+2.  To get the average income of all income brackets, the earnings brackets have to be added and then divided by the amount of categories for each year.
+3.  Drop the columns which represent the percentile earnings.
+4.  Remove the observations with "0"or "F0", as the value for categorical parameters. As these observations are defined as an aggregation of all categories. They are not distinct or unique.
+5.  Drop N/A values at the time of model fitting
+6.  Factorize the categorical columns
+7.  Split data into Training and Testing sets
+
+## Veterans Employment Outcomes Analysis: Education
+
+- **Main Question:** What impact does the level of education at the time of enlistment have on post-service employment earnings?
+
+### Parameters Used For Education As A Predictor To Post-Service Employment
+
+- Response Parameters:
+
+> Each response variable will have it's own models fit
+
+::: {style="font-size: 80%; line-height: 1.2;"}
+
+| Name | Description |
+|:-----|:----------------|
+| y1_earnings, y5_earnings, y10_earnings | Average earnings of Veterans across all earning percentiles in years 1, 5 and 10 post-service |
+
+- Predictor Parameters:
+
+| Name | Description | Categories |
+|:-----|:----------|:-------------|
+| svc | Service branch | A: Army, C: Coast Guard, F: Air Force, M: Marine Corps, N: Navy |
+| cohort | Year the cohort started military service | 2002 to 2020 |
+| cohort_years | Cohort span in years (binary) | 4 or 20 |
+| education | Education level at enlistment | F1: GED, F2: High School Diploma, F3: Some College or Higher, UN: Unknown |
+| y1_emp, y5_emp, y10_emp | Count of employed veterans 1, 5 and 10 years after service | |
+| y1_nonemp, y5_nonemp, y10_nonemp | Count of non-employed veterans 1, 5 and 10 years after service | |
+
+:::
+
+```{r, include=F, echo=FALSE}
+
+veo_education_data <- read.csv("veo_edu.csv")
+
+veo_education_data <- veo_education_data[1:19]
+
+```
+
+
+```{r, include=F, echo=FALSE}
+
+veo_education_data$y1_earnings <- (veo_education_data$y1_p25_earnings + veo_education_data$y1_p50_earnings + veo_education_data$y1_p75_earnings) / 3
+
+veo_education_data$y5_earnings <- (veo_education_data$y5_p25_earnings + veo_education_data$y5_p50_earnings + veo_education_data$y5_p75_earnings) / 3
+
+veo_education_data$y10_earnings <- (veo_education_data$y10_p25_earnings + veo_education_data$y10_p50_earnings + veo_education_data$y10_p75_earnings) / 3
+```
+
+```{r, include=F, echo=FALSE}
+
+veo_education_data <- veo_education_data |> 
+  select(-c(y1_p25_earnings, y1_p50_earnings, y1_p75_earnings, y5_p25_earnings, y5_p50_earnings, y5_p75_earnings, y10_p25_earnings, y10_p25_earnings, y10_p50_earnings, y10_p75_earnings))
+
+```
+
+```{r, include=F, echo=FALSE}
+
+veo_education_data <- veo_education_data |> 
+  filter(svc != "0") |> 
+  filter(cohort != 0) |> 
+  filter(education != "F0")
+
+```
+
+```{r, include=F, echo=FALSE}
+
+# We will let the model fitting process drop Na values automatically
+
+# veo_education_data <- veo_education_data |> 
+#   drop_na()
+
+veo_education_data_year_1 <- veo_education_data |> 
+  select(-c(y5_emp, y10_emp, y5_nonemp, y10_nonemp, y5_earnings, y10_earnings))
+
+veo_education_data_year_5 <- veo_education_data |> 
+  select(-c(y10_emp, y10_nonemp, y10_earnings))
+
+veo_education_data_year_10 <- veo_education_data
+
+```
+
+```{r, include=F, echo=FALSE}
+
+veo_education_data_year_1 <- veo_education_data_year_1 |>
+  mutate(across(where(is.character), as.factor))
+         
+veo_education_data_year_1$cohort <- as.factor(veo_education_data_year_1$cohort)
+
+veo_education_data_year_1$cohort_years <- as.factor(veo_education_data_year_1$cohort_years)
+
+veo_education_data_year_5 <- veo_education_data_year_5 |>
+  mutate(across(where(is.character), as.factor))
+         
+veo_education_data_year_5$cohort <- as.factor(veo_education_data_year_5$cohort)
+
+veo_education_data_year_5$cohort_years <- as.factor(veo_education_data_year_5$cohort_years)
+
+veo_education_data_year_10 <- veo_education_data_year_10 |>
+  mutate(across(where(is.character), as.factor))
+         
+veo_education_data_year_10$cohort <- as.factor(veo_education_data_year_10$cohort)
+
+veo_education_data_year_10$cohort_years <- as.factor(veo_education_data_year_10$cohort_years)
+
+```
+
+```{r, include=F, echo=FALSE}
+
+initial_split_year_1 <- veo_education_data_year_1 |> 
+  drop_na() |> 
+  initial_split(prop = .8)
+
+year1_training <- training(initial_split_year_1)
+year1_test <-testing(initial_split_year_1)
+
+initial_split_year_5 <- veo_education_data_year_5 |> 
+  drop_na() |> initial_split(prop = .8)
+
+year5_training <- training(initial_split_year_5)
+year5_test <-testing(initial_split_year_5)
+
+initial_split_year_10 <- veo_education_data_year_10 |> drop_na() |> 
+  initial_split(prop = .8)
+
+year10_training <- training(initial_split_year_10)
+year10_test <-testing(initial_split_year_10)
+
+```
+
+## Parameter Plotting and Visualization
+
+> Let's check how the level of education lines up with earnings by years out of the service:
+
+```{r, include=F, echo=F}
+earnings_all <- bind_rows(
+  veo_education_data_year_1 |>
+    transmute(education, earnings = y1_earnings, year = "Year 1"),
+  veo_education_data_year_5 |>
+    transmute(education, earnings = y5_earnings, year = "Year 5"),
+  veo_education_data_year_10 |>
+    transmute(education, earnings = y10_earnings, year = "Year 10")
+) |>
+  filter(is.finite(earnings)) |>
+  mutate(year = factor(year, levels = c("Year 1", "Year 5", "Year 10"))) |> 
+  mutate(education = factor(
+    education,
+    levels = c("F1", "F2", "F3", "UN"),
+    labels = c("GED", "High School Diploma", "Some College or Higher", "Unknown")
+  ))
+```
+
+```{r, include=T, echo=F, fig.height=2}
+
+ggplot(earnings_all, aes(x = education, y = earnings, color = education)) +
+  geom_boxplot() +
+  facet_wrap(~ year) +
+  theme(axis.text.x = element_blank(), axis.ticks.x = element_blank()) +
+  labs(x = "Education", y = "Earnings", color = "Education", title = "Earnings By Educational Level Pre-Service")
+
+```
+
+## Data Considerations for educational analysis
+
+> 1.  What is the response variable? The response variables will be the earnings characteristics for year 1, year 5 and year 10. Each response will have it's model fit individually
+
+> 2.  Do we need regression or classification? Since our response variables are quantitative, we will be using regression models for this analysis
+
+> 3.  Is the question amenable to the parameters in this data set? Although it would help to be able to use all of the joint parameters of all of the data sets compiled by the US Census, the education CSV file we are using as our data set should be able to help us in analyzing some aspects of the veterans education's levels impact on post-service earnings.
+
+## Model Exploration and Fitting
+
+> Next let's start considering which models can help us both interpret and predict our earnings categories!
+
+> For each model we will utilize a 80/20 split. From which 10-fold cross validation will be utilized on the training data. We will then compare the RMSE of all the models against the testing sets. These RMSE values will be utilized in the final section to compare the accuracy of the models
+
+> The first model fit is a random forest tree model, it can help visualize the associated strength of the parameters before tailoring other models later on. Although I will still extract the RMSE, I will not be utilizing 10-fold validation on this model type, as this model will mostly be utilized to check the preliminary strength of the predictor parameters.
+
+```{r, include=F, echo=F}
+
+random_forest_spec <- rand_forest(mtry = sqrt(.cols())) |> 
+  set_engine("randomForest", importance = TRUE) |> 
+  set_mode("regression")
+
+random_forest_on_year_1 <- random_forest_spec |> 
+  fit(y1_earnings ~ ., data = year1_training)
+
+year_1_rf_RMSE <- random_forest_on_year_1 |> 
+  augment(new_data = year1_test) |> 
+  metrics(truth = y1_earnings, estimate = .pred)
+```
+
+```{r include=T, echo=F, fig.height=2}
+random_forest_on_year_1 |> 
+  extract_fit_engine() |> 
+  vip()
+```
+
+```{r echo=F, include=F}
+year_1_rf_RMSE
+
+year_1_rf_RMSE$.estimate[1]
+```
+
+> For the first year earnings we see that education seems to have more than twice the importance of every other factor based on the random forest modeling. The test RMSE of this model is at $`r format(round(year_1_rf_RMSE$.estimate[1]), big.mark = ",")` dollars which is not a bad start.
+
+Next I'll fit the same model for the 5 year and 10 year earnings.
+
+```{r, include=F, echo=F}
+
+random_forest_on_year_5 <- random_forest_spec |> 
+  fit(y5_earnings ~ ., data = year5_training)
+
+year_5_rf_RMSE <- random_forest_on_year_5 |> 
+  augment(new_data = year5_test) |> 
+  metrics(truth = y5_earnings, estimate = .pred)
+
+year_5_rf_RMSE
+```
+
+```{r, include=F, echo=F}
+
+random_forest_on_year_10 <- random_forest_spec |> 
+  fit(y10_earnings ~ ., data = year10_training)
+
+year_10_rf_RMSE <- random_forest_on_year_10 |> 
+  augment(new_data = year10_test) |> 
+  metrics(truth = y10_earnings, estimate = .pred)
+
+year_10_rf_RMSE
+```
+
+> Importance plots of the Y5 and Y10 Earnings Random Forest models:
+
+
+```{r include=T, echo=F, fig.height=2}
+
+vip_y5 <- random_forest_on_year_5 |> 
+  extract_fit_engine() |> 
+  vip() +
+  ggtitle("Year 5")
+
+vip_y10 <- random_forest_on_year_10 |> 
+  extract_fit_engine() |> 
+  vip() +
+  ggtitle("Year 10")
+
+vip_y5 + vip_y10
+```
+
+> For the models with Y5 and Y10 earnings as the outcome parameters, the highest importance parameters become the y1_earnings and y5_earnings respectively. This makes sense as a common saying is that "the best indicator of future income is past income". The test RMSE's improved drastically as well, with the Year 5 earnings model at $`r format(round(year_5_rf_RMSE$.estimate[1]), big.mark = ",")` and the Year 10 model at $`r format(round(year_10_rf_RMSE$.estimate[1]), big.mark = ",")`. The earnings parameters definitely have a high correlation with current earnings, so as we progress, finding ways to account for that in the future models will be important.
+
+```{r, include=F, echo=FALSE}
+
+k = 10
+
+ten_folds_year1 <- vfold_cv(year1_training, v = k)
+
+ten_folds_year5 <- vfold_cv(year5_training, v = k)
+
+ten_folds_year10 <- vfold_cv(year10_training, v = k)
+
+```
+
+### SLR on Education For Year 1
+
+> Let's check on the simplest model that can be fit to answer the main question "What impact does the level of education at the time of enlistment have on post-service employment earnings?"
+
+```{r, include=F, echo=F}
+
+slr_earnings_spec <- linear_reg() |> 
+  set_mode("regression") |>
+  set_engine("lm")
+  
+slr_y1_recipe <- recipe(y1_earnings ~ education, data = veo_education_data_year_1)
+  
+slr_y1_workflow <- workflow() |> 
+  add_model(slr_earnings_spec) |> 
+  add_recipe(slr_y1_recipe) 
+
+k_fold_results_slr <- slr_y1_workflow |> 
+  fit_resamples(resamples = ten_folds_year1) 
+
+training_metric_slr <- collect_metrics(k_fold_results_slr)
+
+final_fit_slr <- last_fit(slr_y1_workflow, split = initial_split_year_1)
+
+testing_metric_slr <- collect_metrics(final_fit_slr)
+
+testing_metric_slr$.estimate[1]
+
+slr_lm_wf <- extract_workflow(final_fit_slr) 
+
+lm_slr <- extract_fit_engine(slr_lm_wf)
+
+summary(lm_slr)
+
+summary(lm_slr)$r.squared
+
+lm_slr$coefficients
+
+summary(lm_slr)$fstatistic[1]
+
+p_val <- pf(summary(lm_slr)$fstatistic[[1]], summary(lm_slr)$fstatistic[[2]], summary(lm_slr)$fstatistic[[3]], lower.tail = FALSE)
+
+p_val
+```
+
+- Unsurprisingly the Test RMSE is even higher at \$`r format(round(testing_metric_slr$.estimate[1]), big.mark = ",")` compared to the random forest model. We also see that the $R^2$ only accounts for `r format(round(summary(lm_slr)$r.squared, 3), big.mark = ",")` of the change in y_1 earnings. The estimated $\hat\beta$ for education levels are as follows:
+
+| Coefficient   | Description                               | Value     |
+|---------------|-------------------------------------------|-----------|
+| $\hat\beta_0$ | Intercept                                 | \$`r format(round(lm_slr$coefficients[1]), big.mark = ",")`  |
+| Reference | F1: General Educational Development (GED) | Reference |
+| $\hat\beta_1$ | F2: High School Diploma                   | \$`r format(round(lm_slr$coefficients[2]), big.mark = ",")`  |
+| $\hat\beta_2$ | F3: Some College or Higher                | \$`r format(round(lm_slr$coefficients[3]), big.mark = ",")`  |
+| $\hat\beta_3$ | UN: Unknown                               | \$`r format(round(lm_slr$coefficients[4]), big.mark = ",")`    |
+
+To answer the original question, we can run a hypothesis test. Set $\alpha =.01$, $H_0: \beta_1 = \beta_2 = \beta_3 = 0$, $H_a: \text{at least one } \beta_j \neq 0, \quad j = 1, \ldots, 3$. With our F-statistic at `r format(summary(lm_slr)$fstatistic[[1]], big.mark = ",")` and the p-value of `r format(p_val, big.mark = ",")` we can conclude that we can reject $H_0$.
+
+Ultimately, we would like to see the full picture of the parameters we can work with, while reducing our RMSE and being able to interpret the education parameter. As such the next models will look to include the full parameter set, while utilizing advanced techniques to improve the predictions as much as possible.
+
+### Results of Testing RMSE on Year 10 Earnings Response
+
+```{r, include=F, echo=FALSE}
+
+mlr_earnings_spec <- linear_reg() |> 
+  set_mode("regression") |>
+  set_engine("lm")
+
+mlr_y10_recipe <- recipe(y10_earnings ~ ., data = veo_education_data_year_10) |> 
+  step_unknown(all_nominal_predictors()) |> 
+  step_dummy(all_nominal_predictors()) |> 
+  step_zv(all_predictors()) |> 
+  step_center(y1_earnings, y5_earnings) |> 
+  step_interact(terms = ~ y1_earnings:y5_earnings)
+  
+mlr_y10_workflow <- workflow() |> 
+  add_model(mlr_earnings_spec) |> 
+  add_recipe(mlr_y10_recipe) 
+
+k_fold_results_mlr <- mlr_y10_workflow |> 
+  fit_resamples(resamples = ten_folds_year10) 
+
+k_fold_results_mlr
+
+collect_metrics(k_fold_results_mlr) |> 
+  kable()
+
+final_fit_mlr_y10 <- last_fit(mlr_y10_workflow, split = initial_split_year_10)
+
+metrics_mlr_y10 <- collect_metrics(final_fit_mlr_y10)
+
+metrics_mlr_y10$.estimate[[1]]
+
+mlr_lm_wf_y10 <- extract_workflow(final_fit_mlr_y10) 
+
+lm_mlr_y10 <- extract_fit_engine(mlr_lm_wf_y10)
+
+summary(lm_mlr_y10)
+```
+
+```{r, include=F, echo=FALSE}
+
+ridge_earnings_spec <- linear_reg(mixture = 0, penalty = tune()) |> 
+  set_mode("regression") |> 
+  set_engine("glmnet")
+
+lambdas_for_ridge <- tibble(penalty = 10^seq(-5,3, length.out = 100))
+
+ridge_y10_earnings_recipe <- recipe(y10_earnings ~ ., data = veo_education_data_year_10) |> 
+  step_novel(all_nominal_predictors()) |> 
+  step_unknown(all_nominal_predictors()) |> 
+  step_dummy(all_nominal_predictors()) |> 
+  step_zv(all_predictors()) |> 
+  step_normalize(all_numeric_predictors())
+
+ridge_wf_y10_earnings <- workflow() |> 
+  add_recipe(ridge_y10_earnings_recipe) |> 
+  add_model(ridge_earnings_spec)
+
+ridge_resampling_earnings_y10 <- tune_grid(
+  ridge_wf_y10_earnings,
+  resamples = ten_folds_year10,
+  grid = lambdas_for_ridge,
+  metrics = metric_set(rmse)
+)
+
+collect_metrics(ridge_resampling_earnings_y10)
+
+best_ridge_y10_earnings <- select_best(ridge_resampling_earnings_y10, metric = "rmse")
+
+best_ridge_y10_earnings$penalty
+
+best_ridge_y10_earnings_wf <- ridge_wf_y10_earnings |> finalize_workflow(best_ridge_y10_earnings)
+
+y10_earnings_ridge_fit <- best_ridge_y10_earnings_wf |>
+  fit(data = year10_training)
+
+y10_earnings_test_predictions <- predict(y10_earnings_ridge_fit, new_data = year10_test) |> 
+  bind_cols(year10_test |> select(y10_earnings))
+
+y10_ridge_best_fit_RMSE <- y10_earnings_test_predictions |> 
+  rmse(truth = y10_earnings, estimate = .pred)
+
+y10_ridge_best_fit_RMSE$.estimate
+
+```
+
+
+```{r echo=F, include=F}
+
+knn_earnings_spec <- nearest_neighbor(neighbors = tune(), weight_func = "rectangular") |> 
+  set_engine("kknn") |> 
+  set_mode("regression")
+
+knn_y10_earnings_recipe <- recipe(y10_earnings ~ ., data = veo_education_data_year_10) |> 
+  step_novel(all_nominal_predictors()) |> 
+  step_unknown(all_nominal_predictors()) |> 
+  step_dummy(all_nominal_predictors()) |> 
+  step_zv(all_predictors()) |> 
+  step_normalize(all_numeric_predictors())
+
+knn_wf_y10_earnings <- workflow() |> 
+  add_recipe(knn_y10_earnings_recipe) |> 
+  add_model(knn_earnings_spec)
+
+neighbors_for_knn <- tibble(neighbors = 1:20)
+
+knn_resampling_earnings_y10 <- tune_grid(
+  knn_wf_y10_earnings,
+  resamples = ten_folds_year10,
+  grid = neighbors_for_knn,
+  metrics = metric_set(rmse)
+)
+
+collect_metrics(knn_resampling_earnings_y10)
+
+autoplot(knn_resampling_earnings_y10)
+
+best_knn_y10_earnings <- select_best(knn_resampling_earnings_y10, metric = "rmse")
+
+best_knn_y10_earnings$neighbors
+
+final_fit_knn_y10 <- knn_wf_y10_earnings |> 
+  finalize_workflow(best_knn_y10_earnings) |> 
+  last_fit(split = initial_split_year_10)
+
+collect_metrics(final_fit_knn_y10)$.estimate[[1]]
+
+```
+
+| Model | Test RMSE | Best Tuning Parameter |
+|:--------------|:-------------:|:-------------:|
+| Random Forest | `r format(round(year_10_rf_RMSE$.estimate[1]), big.mark = ",")` "NOT CROSS VALIDATED" | N/A |
+| Standard MLR with interaction terms on earnings |  `r format(round(metrics_mlr_y10$.estimate[[1]]), big.mark = ",")` | N/A |
+| Ridge Regression | `r format(round(y10_ridge_best_fit_RMSE$.estimate), big.mark = ",")` | `r format(best_ridge_y10_earnings$penalty, big.mark = ",")` |
+| KNN | `r format(round(collect_metrics(final_fit_knn_y10)$.estimate[[1]]), big.mark = ",")` | `r format(best_knn_y10_earnings$neighbors, big.mark = ",")` |
+
+## Veterans Employment Outcomes Analysis: Industry
+
+- **Main Question:** Which industries are veterans with certain characteristics likely to work in post-service?
+
+- **Before prediction:** before predicting the main question by training several models, we explored which types of industries hire veterans the most directly through a count based on y1_emp and industry. We can use this result to compare against the models. 
+
+## Parameters used for this question
+
+::: {style="font-size: 80%; line-height: 1.2;"}
+
+- Response Parameter:
+
+| Name     |                  Description                   |
+|:---------|:----------------------------------------------:|
+| industry | Industries in which veterans work post-service |
+
+- Predictor Parameters:
+
+| Name | Description | Categories |
+|:-----------------------|:---------------------------:|:-----------------:|
+| svc | Categorical representation of the service branch served in | A:Army, C:Coast Guard, F:Air Force, M: Marine Corps, N: Navy |
+| y1_emp | Count of employed veterans in year 1 |  |
+| y1_p50_earnings | Earnings 50th Percentile in year 1 post-service |  |
+
+:::
+
+## Get the type of industry hire veteran most directly before prediction
+
+> 1.  Read and clean data: There are 1452 observations in industry (after used the read.csv to read industry file), after remove cohort=0, NA value of y1_emp and y1_p50_earnings, ind_level='A' and svc='0', there are have 967 observations for predicting industry.
+
+```{r, include=F, echo=FALSE}
+veteran_industry <- read.csv("veo_industry.csv")
+veteran_industry <- veteran_industry %>% filter(cohort!=0)
+
+#Remove missing value what is relevant to parameters
+veteran_industry <- veteran_industry %>% filter(!is.na(y1_emp) &
+                                                 !is.na(y1_p50_earnings))
+
+#Remove rows what is relevant to ind_level = "A"
+veteran_industry <- veteran_industry %>% filter(ind_level != "A")
+#Remove rows what is relevant to svc = 0
+veteran_industry <- veteran_industry %>% filter(svc != "0")
+```
+
+> 2.  Change the specific number of industry to specific industry name for prediction after cleaned data.
+
+::: {style="font-size: 80%; line-height: 1.1;"}
+
+| Code  | Industry                             | Code | Industry                                  |
+|:------|:-------------------------------------|:-----|:------------------------------------------|
+| 11    | Agriculture, Forestry, Fishing, Hunting | 54 | Professional, Scientific, Technical Services |
+| 21    | Mining, Quarrying, Oil and Gas       | 55   | Management of Companies                   |
+| 22    | Utilities                            | 56   | Admin, Support, Waste Management          |
+| 23    | Construction                         | 61   | Educational Services                      |
+| 31-33 | Manufacturing                        | 62   | Health Care and Social Assistance         |
+| 42    | Wholesale Trade                      | 71   | Arts, Entertainment, Recreation           |
+| 44-45 | Retail Trade                         | 72   | Accommodation and Food Services           |
+| 48-49 | Transportation and Warehousing       | 81   | Other Services (except Public Admin.)     |
+| 51    | Information                          | 92   | Public Administration                     |
+| 52    | Finance and Insurance                | 99   | Federal Government                        |
+| 53    | Real Estate, Rental, Leasing         |      |                                           |
+:::
+
+```{r, include=T, echo=F}
+
+veteran_industry <- veteran_industry %>%
+                    mutate(industry=case_when(
+                      industry == "11" ~ "Agriculture, Forestry, Fishing and Hunting",
+                      industry == "21" ~ "Mining, Quarrying, and Oil and Gas Extraction",
+                      industry == "22" ~ "Utilities",
+                      industry == "23" ~ "Construction",
+                      industry == "31-33" ~ "Manufacturing",
+                      industry == "42" ~ "Wholesale Trade",
+                      industry == "44-45" ~ "Retail Trade",
+                      industry == "48-49" ~ "Transportation and Warehousing",
+                      industry == "51" ~ "Information",
+                      industry == "52" ~ "Finance and Insurance",
+                      industry == "53" ~ "Real Estate and Rental and Leasing",
+                      industry == "54" ~ "Professional, Scientific, and Technical Services",
+                      industry == "55" ~ "Management of Companies and Enterprises",
+                      industry == "56" ~ "Administrative and Support and Waste Management and Remediation Services",
+                      industry == "61" ~ "Educational Services",
+                      industry == "62" ~ "Health Care and Social Assistance",
+                      industry == "71" ~ "Arts, Entertainment, and Recreation",
+                      industry == "72" ~ "Accommodation and Food Services",
+                      industry == "81" ~ "Other Services (except Public Administration)",
+                      industry == "92" ~ "Public Administration",
+                      industry == "99" ~ "Federal Government",
+                      TRUE ~ industry
+                    ))
+```
+
+> 3.After cleaning the data and changing values to name for industry column, we got the type of industry which hires veterans the most without prediction.
+
+```{r, include=T, echo=FALSE}
+industry_hire_count <- veteran_industry %>%
+                      group_by(industry) %>%
+                      summarise(NumVeteranHired=sum(y1_emp))
+industry_hire_most <- industry_hire_count %>%
+                      slice_max(NumVeteranHired)
+#cat("The type of industry hired veteran most is\n",industry_hire_most$industry, "\ngroup by industry and count the sum of y1_emp.\n")
+```
+The type of industry which hired veterans most is "Professional, Scientific, and Technical Services" group by industry and count the sum of y1_emp.
+
+## Prediction by Classification Models
+
+> We now know that the "Professional, Scientific, and Technical Services" is the biggest employer of Veterans post-service after one year. But a good exploration of this data set would be to see if we can accurately predict which industry most veterans with certain charachteristics are likely to work in based on their service branch, earnings after one year, and count of employed veterans after one year. So below we will be reviewing several models to find out how closely we can predict industry based on the industry dataset, and compare the models against each other with testing error. Each of the model will have 10-fold CV applied to reduce variance.
+
+### Prediction Step:
+
+> 1.  In order to do the prediction for industry, the step one need to convert the repsonse parameter--industry to factor.
+> 2.  Split data into training data(70%) and testing data(30%)
+
+```{r, include=T, warning=FALSE, echo=FALSE}
+#Convert to factor 
+ind_fac <- as.factor(veteran_industry$industry)
+orig_levels <- levels(ind_fac)
+clean_levels <- make.names(orig_levels, unique = TRUE)
+
+industry_lookup <- data.frame(
+  clean_name = clean_levels,
+  original_name = orig_levels,
+  stringsAsFactors = FALSE
+)
+
+#levels 
+levels(ind_fac) <- clean_levels
+veteran_industry$industry <- ind_fac
+
+#Split data
+ver_split <- initial_split(veteran_industry, prop=0.7, strata = industry)
+ver_train <- training(ver_split)
+ver_test <- testing(ver_split)
+```
+
+> 3.  Implement Random Forests model, LDA model, and SVM model to get the 10-fold cv accuracy, testing accuracy, test error rate by fit these three models. After fit each model, get the type of industry most veterans with certain charachteristics are likely to work in by one-year employment according to the average predicted probability of each industry (highest mean probability represents the top industry for most veterans). Beside, this part will also make graph for each model.
+
+
+```{r, include=T, echo=FALSE}
+# Random Forest:
+num_fold_cv <- trainControl(method="cv", number=10,
+                            classProbs=TRUE, allowParallel = TRUE)
+ver_ranfor <- train(
+           industry~svc+y1_p50_earnings+y1_emp,
+           data=ver_train,
+           method="ranger",
+           importance="impurity",
+           trControl=num_fold_cv,
+           tuneLength=5
+           )
+
+ver_test_prob <- predict(ver_ranfor, newdata=ver_test, type="prob")
+ver_test_rf_pred <- predict(ver_ranfor, newdata=ver_test, type="raw")
+
+# Compute accuracy and error rate
+ver_test_rf_accuracy <- mean(ver_test_rf_pred==ver_test$industry)*100
+ver_test_rf_error <- (1-ver_test_rf_accuracy/100)*100
+
+#Display accuracy and error rate
+rf_10_cv_accuracy <- max(ver_ranfor$results$Accuracy)*100
+rf_testing_accuracy <- ver_test_rf_accuracy
+rf_testing_error <- ver_test_rf_error
+
+#Combine test characteristics and predicted probabilities
+profile_probs <- ver_test %>%
+  mutate(
+    y1_p50_income = dplyr::ntile(y1_p50_earnings, 3)
+  ) %>%
+  dplyr::select(svc, y1_p50_income) %>%
+  dplyr::bind_cols(ver_test_prob)
+
+# Average predicted probability of each industry 
+industry_summary <- profile_probs %>%
+  group_by(svc, y1_p50_income) %>%
+  summarise(across(where(is.numeric), mean), .groups = "drop")
+
+top_industry <- industry_summary %>%
+                pivot_longer(
+                  cols = -c(svc, y1_p50_income),
+                  names_to = "industry",
+                  values_to = "mean_probability"
+                ) %>%
+                group_by(svc, y1_p50_income) %>%
+                slice_max(order_by = mean_probability, n = 1, with_ties = FALSE) %>%
+                ungroup() %>%
+                arrange(desc(mean_probability))
+```
+
+```{r include=F, echo=F}
+
+importance_df <- varImp(ver_ranfor, scale = FALSE)$importance |> 
+  tibble::rownames_to_column("parameter")
+
+importance_df <- importance_df |> 
+  mutate(parameter = ifelse(startsWith(parameter, "svc"), "svc", parameter)) |> 
+  group_by(parameter) |> 
+  summarise(importance = sum(Overall), .groups = "drop") |> 
+  mutate(rel_importance = importance /max(importance) * 100)
+
+random_forest_parameter_importance_graph <- ggplot(importance_df, aes(x = reorder(parameter, rel_importance),
+                                                                      y = rel_importance)) +
+  geom_col() +
+  coord_flip() +
+  labs(
+    title = "Parameter Importance In RF",
+    x = "Parameter",
+    y = " Relative Importance (Impurity, max = 100)"
+  ) +
+  theme_minimal(base_size = 6)
+
+random_forest_parameter_importance_graph
+```
+
+```{r include=T, echo=F, fig.height=3}
+subgroups_random_forest <- ggplot(top_industry, aes(x = reorder(paste(svc, "| Tercile", y1_p50_income),
+                                     mean_probability),
+                       y = mean_probability,
+                       fill = industry)) + geom_col() + coord_flip() +
+  scale_y_continuous(labels = scales::percent_format(accuracy = 1)) +
+  labs(
+    title = "Highest-Probability Industry by Subgroup in RF",
+    x = "Subgroup (svc | Earnings Tercile)",
+    y = "Mean Predicted Probability",
+    fill = "Top Industry"
+  ) +
+  theme_minimal(base_size = 6)
+
+subgroups_random_forest + random_forest_parameter_importance_graph
+```
+The subgroup with the highest mean predicted probability is "Retail Trade" among Veterans from the Coast Guard in the lower tercile of the 50th percentile earnings after 1 year post-service with around a 33% predicted probability. This is based on a 10-fold cross validated random forest model with "impurity" as the metric. Here "impurity" refers to the Gini index which measures how mixed the predictor categories are in each node. With the lower values representing groups determined more by a singular predictor. In the Parameter Importance graph we see that parameter with highest importance is y1_50_earnings.
+
+```{r, include=T, echo=FALSE}
+# LDA model:
+ver_lda <- train(
+           industry~svc+y1_p50_earnings+y1_emp,
+           data=ver_train,
+           method="lda",
+           trControl=num_fold_cv
+           )
+
+ver_test_lda_prob <- predict(ver_lda, newdata=ver_test, type="prob")
+ver_test_lda_pred <- predict(ver_lda, newdata=ver_test, type="raw")
+
+# Compute accuracy and error rate
+ver_test_lda_accuracy <- mean(ver_test_lda_pred==ver_test$industry)*100
+ver_test_lda_error <- (1-ver_test_lda_accuracy/100)*100
+
+#Display accuracy and error rate
+lda_10_cv_accuracy <- max(ver_lda$results$Accuracy)*100
+lda_testing_accuary <- ver_test_lda_accuracy
+lda_testing_error <- ver_test_lda_error
+
+
+#Combine test characteristics and predicted probabilities
+profile_lda_probs <- ver_test %>%
+  mutate(
+    y1_p50_lda_income = dplyr::ntile(y1_p50_earnings, 3)
+  ) %>%
+  dplyr::select(svc, y1_p50_lda_income) %>%
+  dplyr::bind_cols(ver_test_lda_prob)
+
+# Average predicted probability of each industry 
+industry_lda_summary <- profile_lda_probs %>%
+  group_by(svc, y1_p50_lda_income) %>%
+  summarise(across(where(is.numeric), mean), .groups = "drop")
+top_lda_industry <- industry_lda_summary %>%
+                pivot_longer(
+                  cols = -c(svc, y1_p50_lda_income),
+                  names_to = "industry",
+                  values_to = "mean_probability"
+                ) %>%
+                group_by(svc, y1_p50_lda_income) %>%
+                slice_max(order_by = mean_probability, n = 1, with_ties = FALSE) %>%
+                ungroup() %>%
+                arrange(desc(mean_probability))
+```
+
+
+
+```{r, include=T, echo=F, fig.height=3}
+ggplot(top_lda_industry, aes(x = reorder(paste(svc, "| Tercile", y1_p50_lda_income), mean_probability),
+                       y = mean_probability,
+                       fill = industry)) +
+  geom_col() +
+  coord_flip() +
+  scale_y_continuous(labels = scales::percent_format(accuracy = 1)) +
+  labs(
+    title = "Highest-Probability Industry by Subgroup in LDA",
+    x = "Subgroup (svc | Earnings Tercile)",
+    y = "Mean Predicted Probability",
+    fill = "Top Industry"
+  ) +
+  theme_minimal(base_size = 6)
+```
+
+The subgroup with the highest mean predicted probability is "Professional, Scientific, and Technical Services" among Veterans from the Army in the upper tercile of the 50th percentile earnings after 1 year post-service with around a 37% predicted probability based on the LDA model.
+
+
+```{r, include=F, echo=F, warning=FALSE}
+# SVM model:
+ver_svm_grid <- expand.grid(degree=3, scale=c(0.1, 1.0, 10),
+                            C=c(0.3, 0.9, 1.5, 2.1))
+invisible(capture.output({
+  ver_svm <- train(
+    industry ~ svc + y1_p50_earnings + y1_emp,
+    data = ver_train,
+    method = "svmPoly",
+    trControl = num_fold_cv,
+    tuneGrid = ver_svm_grid
+  )
+}))
+```
+
+```{r, include=F, echo=F}
+ver_test_svm_prob <- predict(ver_svm, newdata=ver_test, type="prob")
+ver_test_svm_pred <- predict(ver_svm, newdata=ver_test, type="raw")
+
+# Compute accuracy and error rate
+ver_test_svm_accuracy <- mean(ver_test_svm_pred==ver_test$industry)*100
+ver_test_svm_error <- (1-ver_test_svm_accuracy/100)*100
+
+#Display accuracy and error rate
+svm_10_cv_accuracy <- max(ver_svm$results$Accuracy)*100
+svm_testing_accuracy <- ver_test_svm_accuracy
+svm_testing_error <- ver_test_svm_error
+
+#Combine test characteristics and predicted probabilities
+profile_svm_probs <- ver_test %>%
+  mutate(
+    y1_p50_svm_income = dplyr::ntile(y1_p50_earnings, 3)
+  ) %>%
+  dplyr::select(svc, y1_p50_svm_income) %>%
+  dplyr::bind_cols(ver_test_svm_prob)
+
+# Average predicted probability of each industry 
+industry_svm_summary <- profile_svm_probs %>%
+  group_by(svc, y1_p50_svm_income) %>%
+  summarise(across(where(is.numeric), mean), .groups = "drop")
+top_svm_industry <- industry_svm_summary %>%
+                pivot_longer(
+                  cols = -c(svc, y1_p50_svm_income),
+                  names_to = "industry",
+                  values_to = "mean_probability"
+                ) %>%
+                group_by(svc, y1_p50_svm_income) %>%
+                slice_max(order_by = mean_probability, n = 1, with_ties = FALSE) %>%
+                ungroup() %>%
+                arrange(desc(mean_probability))
+```
+
+```{r, include=T, echo=F, fig.height=3}
+ggplot(top_svm_industry, aes(x = reorder(paste(svc, "| Tercile", y1_p50_svm_income), mean_probability),
+                       y = mean_probability,
+                       fill = industry)) + geom_col() + coord_flip() +
+  scale_y_continuous(labels = scales::percent_format(accuracy = 1)) +
+  labs(
+    title = "Highest-Probability Industry by Subgroup in SVM",
+    x = "Subgroup (svc | Earnings Tercile)",
+    y = "Mean Predicted Probability",
+    fill = "Top Industry"
+  ) +
+  theme_minimal(base_size = 6)
+```
+The subgroup with the highest mean predicted probability is "Accommodation and Food Services" among Veterans from the Coast Guard in the lower tercile of the 50th percentile earnings after 1 year post-service with around a 34% predicted probability based on the SVM model.
+
+### Compare Models by RMSE
+
+| Model | 10-fold-Accuracy | Test Accuracy | Test Error Rate | Type of Industry |
+|:--------------|:-------------:|:-------------:|:-------------:|:-------------:|
+| Random Forest | `r format(rf_10_cv_accuracy)` | `r format(rf_testing_accuracy)` | `r format(rf_testing_error)` | Retail trade |
+| LDA | `r format(lda_10_cv_accuracy)` | `r format(lda_testing_accuary)` | `r format(lda_testing_error)` | Professional, Scientific, Technical Services |
+| SVM(Poly) | `r format(svm_10_cv_accuracy)` | `r format(svm_testing_accuracy)` | `r format(svm_testing_error)` | Accommodation and Food Services |
+
+According to the above table, Random Forest model is the best model for predicting industry most veterans with certain characteristics are likely to work in after 1 year post-service.
+
+## Veterans Employment Analysis: Service Branch
+
+- **Main Question:** Does the branch of the military have a significant impact on future earnings and does that impact increase or decrease as time passes (or as you change income percentiles)?
+
+1. Before fitting any models data cleanup must be undergone as there are a lot of aspects of the data set that will not be useful that need to be removed.
+
+> - Remove all observations that average across cohorts, branches, and pay grade (Removes 178 of 528 observations, 350 remain)
+
+> - Removes all status variables (dummy variables for each earnings variable that output a 1 when that row has data for that observation and -1 when it does not)
+
+> - Transforms svc (branch), cohort, and paygrade from characters and integers into factors
+
+> - Remove variables cohort years and paygrade level since all values are identical or aggregated 
+
+> - Create 3 separate data frames for each period of employment (1 year, 1 to 5 years, and 1 to 10 years), this is done both to look at the difference between each time period but also because the number of NA values increase as time progresses so I want to keep as much data as possible for as long as possible 
+
+> - Remove all NA values from the 3 separate data frames (Year 1 data frame contains 331 observations, year 5 contains 265, and year 10 contains 166)
+
+```{r echo=FALSE, include=F}
+
+### Data cleaning
+
+veo_paygrade <- read.csv("veo_paygrade.csv")
+
+paygrade_reduced <- veo_paygrade
+
+# Removes all observations that average across cohorts, branches, and pay grade (Removes 178 obs. 350 left)
+paygrade_reduced <- subset(paygrade_reduced, paygrade_reduced$svc != 0 & paygrade_reduced$cohort != 0 & paygrade_reduced$paygrade_level != "X")
+
+
+# Removes all status variables
+paygrade_reduced <- paygrade_reduced[, 1:20]
+
+
+# Transforms variables into factors when appropriate
+paygrade_reduced$svc <- as.factor(paygrade_reduced$svc)
+
+paygrade_reduced$cohort <- as.factor(paygrade_reduced$cohort)
+
+paygrade_reduced$paygrade <- as.factor(paygrade_reduced$paygrade)
+
+
+### Removes variables cohort_years and paygrade_level since all values are identical
+paygrade_reduced <- subset(paygrade_reduced, select = -c(cohort_years, paygrade_level))
+
+
+# Create separate data frames for each period of employment (1 year, 1 to 5 years, and 1 to 10 years), this is done both to look at the difference between each time period but also because the number of NA values increase as time progresses so I want to keep as much data as possible for as long as possible
+
+paygrade_reduced_y1 <- subset(paygrade_reduced, select = -c(y5_emp, y10_emp, y5_nonemp, y10_nonemp, y5_p25_earnings, y10_p25_earnings, y5_p50_earnings, y10_p50_earnings, y5_p75_earnings, y10_p75_earnings))
+
+paygrade_reduced_y5 <- subset(paygrade_reduced, select = -c(y10_emp, y10_nonemp, y10_p25_earnings,  y10_p50_earnings, y10_p75_earnings))
+
+paygrade_reduced_y10 <- paygrade_reduced
+
+
+# Remove all NA values
+
+paygrade_reduced_y1 <- na.exclude(paygrade_reduced_y1)     # Excludes 19 NA's, 331 obs. left
+paygrade_reduced_y5 <- na.exclude(paygrade_reduced_y5)     # Excludes 85 NA's, 265 obs. left
+paygrade_reduced_y10 <- na.exclude(paygrade_reduced_y10)   # Excludes 184 NA's, 166 obs. left
+
+```
+
+
+2. When fitting the models I decided to use a series of linear models in order to check the importance of the individual variable svc. The models took the form of 'Year # Percentile ## Earnings ~ svc + cohort + paygrade' with the year and percentile of the model changing between each year and percentile of earnings. I decided to fit a separate model for each percentile for each year to check if the effect that branch had on earning changed over the earnings range. After fitting those I made a reduced model for each one excluding the branch variable. 
+
+> - I then checked the assumptions for the models using diagnostic plots. I only checked the assumptions for the models for 'Year 1 Percentile 50', 'Year 5 Percentile 50', and 'Year 10 Percentile 50' as I believed that the other models would be similar enough to not have to worry about assumption violation if these three models worked. 
+
+```{r echo=FALSE, include=F}
+
+### Models
+
+model_y1_p25_full <- lm(y1_p25_earnings ~ svc + cohort + paygrade, data = paygrade_reduced_y1)
+model_y1_p25_reduced <- lm(y1_p25_earnings ~ cohort + paygrade, data = paygrade_reduced_y1)
+
+model_y1_p50_full <- lm(y1_p50_earnings ~ svc + cohort + paygrade, data = paygrade_reduced_y1)
+model_y1_p50_reduced <- lm(y1_p50_earnings ~ cohort + paygrade, data = paygrade_reduced_y1)
+
+model_y1_p75_full <- lm(y1_p75_earnings ~ svc + cohort + paygrade, data = paygrade_reduced_y1)
+model_y1_p75_reduced <- lm(y1_p75_earnings ~ cohort + paygrade, data = paygrade_reduced_y1)
+
+
+model_y5_p25_full <- lm(y5_p25_earnings ~ svc + cohort + paygrade, data = paygrade_reduced_y5)
+model_y5_p25_reduced <- lm(y5_p25_earnings ~ cohort + paygrade, data = paygrade_reduced_y5)
+
+model_y5_p50_full <- lm(y5_p50_earnings ~ svc + cohort + paygrade, data = paygrade_reduced_y5)
+model_y5_p50_reduced <- lm(y5_p50_earnings ~ cohort + paygrade, data = paygrade_reduced_y5)
+
+model_y5_p75_full <- lm(y5_p75_earnings ~ svc + cohort + paygrade, data = paygrade_reduced_y5)
+model_y5_p75_reduced <- lm(y5_p75_earnings ~ cohort + paygrade, data = paygrade_reduced_y5)
+
+
+model_y10_p25_full <- lm(y10_p25_earnings ~ svc + cohort + paygrade, data = paygrade_reduced_y10)
+model_y10_p25_reduced <- lm(y10_p25_earnings ~ cohort + paygrade, data = paygrade_reduced_y10)
+
+model_y10_p50_full <- lm(y10_p50_earnings ~ svc + cohort + paygrade, data = paygrade_reduced_y10)
+model_y10_p50_reduced <- lm(y10_p50_earnings ~ cohort + paygrade, data = paygrade_reduced_y10)
+
+model_y10_p75_full <- lm(y10_p75_earnings ~ svc + cohort + paygrade, data = paygrade_reduced_y10)
+model_y10_p75_reduced <- lm(y10_p75_earnings ~ cohort + paygrade, data = paygrade_reduced_y10)
+```
+
+> - Diagnostic graphs for model 'Year 1 Percentile 50'
+
+```{r echo=FALSE, include=T, fig.height=3.2, fig.width=12}
+### Testing model assumptions
+
+par(mfrow = c(1, 4))
+plot(model_y1_p50_full)
+```
+
+> - Diagnostic graphs for model 'Year 5 Percentile 50'
+
+```{r echo=FALSE, include=T, fig.height=3.2, fig.width=12}
+par(mfrow = c(1, 4))
+plot(model_y5_p50_full)
+```
+
+> - Diagnostic graphs for model 'Year 10 Percentile 50'
+
+```{r echo=FALSE, include=T, fig.height=3.2, fig.width=12}
+par(mfrow = c(1, 4))
+plot(model_y10_p50_full)
+```
+
+> - From all of the diagnostic plots while there are some slights violations in the assumptions I don't believe they are severe enough to cause any major problems.  
+
+> - I then conducted an ANOVA test for each model comparing it to its reduced form and recorded the results in the table below. 
+
+```{r echo=FALSE, include =T, fig.height=3}
+
+### ANOVA Tests
+
+anova_y1_p25 <- anova(model_y1_p25_reduced, model_y1_p25_full)
+anova_y1_p50 <- anova(model_y1_p50_reduced, model_y1_p50_full)
+anova_y1_p75 <- anova(model_y1_p75_reduced, model_y1_p75_full)
+
+anova_y5_p25 <- anova(model_y5_p25_reduced, model_y5_p25_full)
+anova_y5_p50 <- anova(model_y5_p50_reduced, model_y5_p50_full)
+anova_y5_p75 <- anova(model_y5_p75_reduced, model_y5_p75_full)
+
+anova_y10_p25 <- anova(model_y10_p25_reduced, model_y10_p25_full)
+anova_y10_p50 <- anova(model_y10_p50_reduced, model_y10_p50_full)
+anova_y10_p75 <- anova(model_y10_p75_reduced, model_y10_p75_full)
+
+anova_results <- data.frame(
+  Year = c("1", "1", "1", "5", "5", "5", "10", "10", "10"),
+  Percentile = c("25", "50", "75", "25", "50", "75", "25", "50", "75"),
+  `Test Statistic` = c(anova_y1_p25$`F`[2],
+               anova_y1_p50$`F`[2],
+               anova_y1_p75$`F`[2],
+               anova_y5_p25$`F`[2],
+               anova_y5_p50$`F`[2],
+               anova_y5_p75$`F`[2],
+               anova_y10_p25$`F`[2],
+               anova_y10_p50$`F`[2],
+               anova_y10_p75$`F`[2]),
+  `P-values` = c(anova_y1_p25$`Pr(>F)`[2],
+               anova_y1_p50$`Pr(>F)`[2],
+               anova_y1_p75$`Pr(>F)`[2],
+               anova_y5_p25$`Pr(>F)`[2],
+               anova_y5_p50$`Pr(>F)`[2],
+               anova_y5_p75$`Pr(>F)`[2],
+               anova_y10_p25$`Pr(>F)`[2],
+               anova_y10_p50$`Pr(>F)`[2],
+               anova_y10_p75$`Pr(>F)`[2])
+)
+
+anova_results |> 
+  mutate(across(P.values, as.character)) |>
+  kable(digits = 2)
+```
+
+> - One interesting observation that can be made when looking at the test statistic is that in years 1 and 5 as the earnings percentile increases so too does the importance of the branch of the military you are in, this makes sense as in the years immediately following someones military service the more you would expect their career to follow from or be similar to their previous career in the military. This trend does not continue into year 10 as branch is more important for percentile 50 earnings as compared to percentile 75 earnings, which also makes sense as the further in a career you get the more likely it will be different from where you started, hence branch having less of an effect on earnings. 
+
+3. The graph below displays the expected values for income (excluding the effects of paygrade and cohort, only accounts for the branch) broken up by branch and year. On the x-axis it is displaying the different years since military service (1, 5, 10) and on the y-axis is displayed the expected income, with the different lines representing the different branches of the military. 
+
+```{r echo=FALSE, include=T, fig.height=3}
+
+### Graphs
+
+# This section must stay in the order that it is in now as I changed the values of some of the variables after the graph. 
+
+model_list <- list(model_y1_p25_full,
+                   model_y1_p50_full,
+                   model_y1_p75_full,
+                   model_y5_p25_full,
+                   model_y5_p50_full,
+                   model_y5_p75_full,
+                   model_y10_p25_full,
+                   model_y10_p50_full,
+                   model_y10_p75_full)
+
+model_list_reduced <- list(model_y1_p50_full,
+                           model_y5_p50_full,
+                           model_y10_p50_full)
+
+exp_values <- map_dfr(model_list, function(model) {
+
+  coefs <- coef(model)
+
+  data.frame(
+    level = c("Army", "Coast Guard", "Air Force", "Marines", "Navy"),
+    adjusted_value = c(
+      coefs["(Intercept)"],
+      coefs["(Intercept)"] + coefs["svcC"],
+      coefs["(Intercept)"] + coefs["svcF"],
+      coefs["(Intercept)"] + coefs["svcM"],
+      coefs["(Intercept)"] + coefs["svcN"]
+    )
+  )
+
+}, .id = "model")
+
+exp_values_reduced <- map_dfr(model_list_reduced, function(model) {
+
+  coefs <- coef(model)
+
+  data.frame(
+    level = c("Army", "Coast Guard", "Air Force", "Marines", "Navy"),
+    adjusted_value = c(
+      coefs["(Intercept)"],
+      coefs["(Intercept)"] + coefs["svcC"],
+      coefs["(Intercept)"] + coefs["svcF"],
+      coefs["(Intercept)"] + coefs["svcM"],
+      coefs["(Intercept)"] + coefs["svcN"]
+    )
+  )
+
+}, .id = "model")
+
+exp_values_graph <- ggplot(exp_values,
+       aes(x = model,
+           y = adjusted_value,
+           color = level,
+           group = level
+           )) +
+  geom_point() +
+  geom_line() +
+  theme_bw() +
+  xlab("Models (1-3: Year 1,   4-6: Year 5,   7-9: Year 10)") +
+  ylab("Expected Income") +
+  ggtitle("Tracking percentile earnings across branches and time")
+
+exp_values_reduced$model <- replace(exp_values_reduced$model, exp_values_reduced$model == 1, "1")
+exp_values_reduced$model <- replace(exp_values_reduced$model, exp_values_reduced$model == 2, "5")
+exp_values_reduced$model <- replace(exp_values_reduced$model, exp_values_reduced$model == 3, "10")
+
+exp_values_reduced$model <- factor(exp_values_reduced$model, levels = c("1", "5", "10"))
+
+exp_values_reduced_graph <- ggplot(exp_values_reduced,
+       aes(x = model,
+           y = adjusted_value,
+           color = level,
+           group = level
+           )) +
+  geom_point() +
+  geom_line() +
+  theme_bw() +
+  xlab("Year") +
+  ylab("Expected Income (50th percentile)") +
+  ggtitle("Tracking earnings across branches and time")
+
+exp_values_reduced_graph
+
+exp_values$model <- replace(exp_values$model, exp_values$model == 1, "Year 1")
+exp_values$model <- replace(exp_values$model, exp_values$model == 2, "Year 1")
+exp_values$model <- replace(exp_values$model, exp_values$model == 3, "Year 1")
+exp_values$model <- replace(exp_values$model, exp_values$model == 4, "Year 5")
+exp_values$model <- replace(exp_values$model, exp_values$model == 5, "Year 5")
+exp_values$model <- replace(exp_values$model, exp_values$model == 6, "Year 5")
+exp_values$model <- replace(exp_values$model, exp_values$model == 7, "Year 10")
+exp_values$model <- replace(exp_values$model, exp_values$model == 8, "Year 10")
+exp_values$model <- replace(exp_values$model, exp_values$model == 9, "Year 10")
+
+exp_values$model <- as.factor(exp_values$model)
+exp_values$level <- as.factor(exp_values$level)
+
+branch_paygrade_table <- exp_values %>%
+  group_by(level, model) %>%
+  mutate(percentile = recode(
+    row_number(),
+    `1` = 25,
+    `2` = 50,
+    `3` = 75
+  )) %>%
+  ungroup() %>%
+  pivot_wider(
+    names_from = level,
+    values_from = adjusted_value
+  ) %>%
+  kable(digits = 2)
+
+
+```
+
+> - This table shows expected income numbers from the graph above while also showing the values for the 25 and 75 earning percentiles.  
+
+::: {style="font-size: 80%; line-height: 1.2;"}
+| Year | Percentile |   Army   | Coast Guard | Air Force | Marines  |   Navy   |
+|:-----|:----------:|:--------:|:-----------:|:---------:|:--------:|:--------:|
+| 1    |     25     | 15532.62 |  16005.85   | 18915.19  | 17758.48 | 17981.91 |
+| 1    |     50     | 18944.23 |  20420.95   | 24752.23  | 22965.95 | 23177.66 |
+| 1    |     75     | 25421.81 |  25877.47   | 32967.10  | 30714.53 | 30481.95 |
+| 5    |     25     | 20971.20 |  22544.15   | 25144.77  | 24748.70 | 23293.34 |
+| 5    |     50     | 28953.27 |  32324.24   | 35085.77  | 34892.91 | 32811.66 |
+| 5    |     75     | 41002.38 |  45182.82   | 48792.91  | 48807.38 | 45935.23 |
+| 10   |     25     | 24253.17 |  26536.06   | 29244.88  | 29940.02 | 26721.74 |
+| 10   |     50     | 35612.20 |  39680.47   | 42511.06  | 43748.20 | 39497.06 |
+| 10   |     75     | 52560.38 |  58534.47   | 60787.24  | 63221.53 | 57523.81 |
+:::
+
+> From all of this we can clearly see that the branch of the military that you are a part of has a significant impact on your expected future earnings, with the most extreme cases displaying a difference of approximately $10,000 difference (when not accounting for cohort and paygrade) in earnings at the 10 year and 75th percentile mark.
+
+## Veterans Employment Outcomes Analysis: Paygrade
+
+- **Main Question:** Does the rank achieved during military service impact post military earnings?
+
+
+```{r, include=F, echo=F}
+# loading all of the data in
+
+Paygrade <- read.csv("veo_paygrade.csv")
+
+```
+For this question I first separated out values that weren't as relevant to this question first into data-frames that could be worked with. 
+
+```{r include=F, echo=F}
+# Preliminary work for the data
+
+# This is a regression problem, so the status variables can be removed and the cohort as well. 
+
+Paygrade_reduced <- Paygrade %>% select(paygrade, y1_emp, y5_emp, y10_emp, y1_nonemp, y5_nonemp,y10_nonemp,y1_p25_earnings,y5_p25_earnings,y10_p25_earnings,y1_p50_earnings,
+y5_p50_earnings, y10_p50_earnings,y1_p75_earnings, y5_p75_earnings,y10_p75_earnings
+)
+
+# The paygrades have the bins of E1-E9, E7-E9, E1-E5, and E6-E9. These can all be filtered out so that we can get drill down further.
+Paygrade_reduced <- Paygrade_reduced %>% filter(!paygrade %in% c("E1-E9", "E7-E9", "E1-E5","E6-E9"))
+
+# Separate the data into groups by year: 
+Paygrade_reduced_y1 <- Paygrade_reduced %>% select(paygrade, y1_emp, y1_nonemp, y1_p25_earnings, y1_p50_earnings, y1_p75_earnings)
+Paygrade_reduced_y5 <- Paygrade_reduced %>% select(paygrade, y5_emp, y5_nonemp, y5_p25_earnings, y5_p50_earnings, y5_p75_earnings)
+Paygrade_reduced_y10 <- Paygrade_reduced %>% select(paygrade, y10_emp, y10_nonemp, y10_p25_earnings, y10_p50_earnings, y10_p75_earnings)
+
+#Drop all of the NA values:
+Paygrade_reduced_y1 <- na.omit(Paygrade_reduced_y1) # 376 observations
+Paygrade_reduced_y5 <- na.omit(Paygrade_reduced_y5) # 308 observations
+Paygrade_reduced_y10 <- na.omit(Paygrade_reduced_y10) # 206 observations
+
+```
+
+In order to fit polynomial models, the paygrade variable has to converted into a number. 
+
+```{r, include=F, echo=FALSE}
+
+recode_paygrade <- function(df) {
+  df |>
+    mutate(
+      paygrade = case_match(
+        as.character(paygrade),
+        "E1" ~ 1, "E2" ~ 2, "E3" ~ 3, "E4" ~ 4, "E5" ~ 5,
+        "E6" ~ 6,
+        .default = NA_real_
+      )
+    ) |>
+    filter(!is.na(paygrade))
+}
+
+Paygrade_reduced_y1  <- recode_paygrade(Paygrade_reduced_y1)
+Paygrade_reduced_y5  <- recode_paygrade(Paygrade_reduced_y5)
+Paygrade_reduced_y10 <- recode_paygrade(Paygrade_reduced_y10)
+
+lm_spec <- linear_reg() |> set_engine("lm")
+degree_df <- data.frame(degree = seq_len(8))
+paygrade_grid <- data.frame(paygrade = seq(1, 6, length.out = 100))
+
+```
+
+For each dataframe for each year a polynomial model will be fit with the 50th percentile earnings as the outcome variable and paygrade as the predictor variable. 
+
+```{r, include=F, echo=FALSE}
+
+set.seed(123)
+Paygrade_y1_10foldcv <- vfold_cv(Paygrade_reduced_y1, v = 10)
+
+poly_rec_y1 <- recipe(y1_p50_earnings ~ paygrade, data = Paygrade_reduced_y1) |>
+  step_poly(paygrade, degree = tune::tune("degree"))
+
+poly_wf_y1 <- workflow() |>
+  add_model(lm_spec) |>
+  add_recipe(poly_rec_y1)
+
+poly_tune_y1 <- poly_wf_y1 |>
+  tune_grid(grid = degree_df, resamples = Paygrade_y1_10foldcv)
+
+poly_tune_y1 |>
+  collect_metrics() |>
+  select(degree, .metric, mean) |>
+  pivot_wider(names_from = .metric, values_from = mean) |>
+  mutate(mse = rmse^2) |>
+  ggplot() +
+  geom_line(aes(degree, mse)) +
+  geom_point(aes(degree, mse))
+
+show_best(poly_tune_y1, metric = "rmse", n = 1)
+
+poly_final_y1 <- finalize_workflow(poly_wf_y1, select_best(poly_tune_y1, metric = "rmse"))
+poly_final_fit_y1 <- fit(poly_final_y1, data = Paygrade_reduced_y1)
+
+poly_final_fit_y1 |> tidy()
+poly_final_fit_y1 |> glance()
+
+bind_cols(
+  predict(poly_final_fit_y1, new_data = paygrade_grid),
+  predict(poly_final_fit_y1, new_data = paygrade_grid, type = "conf_int"),
+  paygrade_grid
+) -> paygrade_pred_y1
+
+Y1_p50_earnings_plot <- Paygrade_reduced_y1 |>
+  ggplot() +
+  geom_point(aes(paygrade, y1_p50_earnings), alpha = .3) +
+  geom_line(aes(paygrade, .pred), data = paygrade_pred_y1) +
+  scale_x_continuous(breaks = 1:6, labels = paste0("E", 1:6)) +
+  labs(title="Polynomial model of earnings v paygrade",x="Paygrade",y="Year 1 50th percentile earnings")
+
+```
+
+```{r, include=F, echo=FALSE}
+
+set.seed(123)
+Paygrade_y5_10foldcv <- vfold_cv(Paygrade_reduced_y5, v = 10)
+
+poly_rec_y5 <- recipe(y5_p50_earnings ~ paygrade, data = Paygrade_reduced_y5) |>
+  step_poly(paygrade, degree = tune::tune("degree"))
+
+poly_wf_y5 <- workflow() |>
+  add_model(lm_spec) |>
+  add_recipe(poly_rec_y5)
+
+poly_tune_y5 <- poly_wf_y5 |>
+  tune_grid(grid = degree_df, resamples = Paygrade_y5_10foldcv)
+
+poly_tune_y5 |>
+  collect_metrics() |>
+  select(degree, .metric, mean) |>
+  pivot_wider(names_from = .metric, values_from = mean) |>
+  mutate(mse = rmse^2) |>
+  ggplot() +
+  geom_line(aes(degree, mse)) +
+  geom_point(aes(degree, mse))
+
+show_best(poly_tune_y5, metric = "rmse", n = 1)
+
+poly_final_y5 <- finalize_workflow(poly_wf_y5, select_best(poly_tune_y5, metric = "rmse"))
+poly_final_fit_y5 <- fit(poly_final_y5, data = Paygrade_reduced_y5)
+
+poly_final_fit_y5 |> tidy()
+poly_final_fit_y5 |> glance()
+
+bind_cols(
+  predict(poly_final_fit_y5, new_data = paygrade_grid),
+  predict(poly_final_fit_y5, new_data = paygrade_grid, type = "conf_int"),
+  paygrade_grid
+) -> paygrade_pred_y5
+
+Y5_p50_earnings_plot <- Paygrade_reduced_y5 |>
+  ggplot() +
+  geom_point(aes(paygrade, y5_p50_earnings), alpha = .3) +
+  geom_line(aes(paygrade, .pred), data = paygrade_pred_y5) +
+  scale_x_continuous(breaks = 1:9, labels = paste0("E", 1:9)) +
+  labs(title="Polynomial model of earnings v paygrade",x="Paygrade",y="Year 5 50th percentile earnings")
+
+```
+
+```{r, include=F, echo=FALSE}
+
+set.seed(123)
+Paygrade_y10_10foldcv <- vfold_cv(Paygrade_reduced_y10, v = 10)
+
+poly_rec_y10 <- recipe(y10_p50_earnings ~ paygrade, data = Paygrade_reduced_y10) |>
+  step_poly(paygrade, degree = tune::tune("degree"))
+
+poly_wf_y10 <- workflow() |>
+  add_model(lm_spec) |>
+  add_recipe(poly_rec_y10)
+
+poly_tune_y10 <- poly_wf_y10 |>
+  tune_grid(grid = degree_df, resamples = Paygrade_y10_10foldcv)
+
+poly_tune_y10 |>
+  collect_metrics() |>
+  select(degree, .metric, mean) |>
+  pivot_wider(names_from = .metric, values_from = mean) |>
+  mutate(mse = rmse^2) |>
+  ggplot() +
+  geom_line(aes(degree, mse)) +
+  geom_point(aes(degree, mse))
+
+show_best(poly_tune_y10, metric = "rmse", n = 1)
+
+poly_final_y10 <- finalize_workflow(poly_wf_y10, select_best(poly_tune_y10, metric = "rmse"))
+poly_final_fit_y10 <- fit(poly_final_y10, data = Paygrade_reduced_y10)
+
+poly_final_fit_y10 |> tidy()
+poly_final_fit_y10 |> glance()
+
+bind_cols(
+  predict(poly_final_fit_y10, new_data = paygrade_grid),
+  predict(poly_final_fit_y10, new_data = paygrade_grid, type = "conf_int"),
+  paygrade_grid
+) -> paygrade_pred_y10
+
+Y10_p50_earnings_plot <- Paygrade_reduced_y10 |>
+  ggplot() +
+  geom_point(aes(paygrade, y10_p50_earnings), alpha = .3) +
+  geom_line(aes(paygrade, .pred), data = paygrade_pred_y10) +
+  scale_x_continuous(breaks = 1:9, labels = paste0("E", 1:9)) +
+  labs(title="Polynomial model of earnings v paygrade",x="Paygrade",y="Year 10 50th percentile earnings")
+
+```
+
+Plots of the polynomial model: 
+
+```{r, include=T, echo=FALSE, fig.height=3.2, fig.width=12}
+
+Y1_p50_earnings_plot + Y5_p50_earnings_plot + Y10_p50_earnings_plot
+
+```
+
+From these plots we call pull out each of the model factors for fitting and put them into a table.
+
+```{r, include=F, echo=FALSE}
+
+best_y1  <- select_best(poly_tune_y1,  metric = "rmse")
+best_y5  <- select_best(poly_tune_y5,  metric = "rmse")
+best_y10 <- select_best(poly_tune_y10, metric = "rmse")
+
+coef_table <- bind_rows(
+  tidy(poly_final_fit_y1)  |> mutate(Model = "y1_p50_earnings",  `Ideal degree` = best_y1$degree),
+  tidy(poly_final_fit_y5)  |> mutate(Model = "y5_p50_earnings",  `Ideal degree` = best_y5$degree),
+  tidy(poly_final_fit_y10) |> mutate(Model = "y10_p50_earnings", `Ideal degree` = best_y10$degree)
+) |>
+  mutate(term = recode(term, "(Intercept)" = "Intercept")) |>
+  select(Model, `Ideal degree`, term, estimate) |>
+  pivot_wider(names_from = term, values_from = estimate) |>
+  select(Model, `Ideal degree`, Intercept,
+         paygrade_poly_1, paygrade_poly_2, paygrade_poly_3, paygrade_poly_4)
+
+```
+
+```{r, echo=FALSE, include=T}
+kable(coef_table,
+      digits = 2,
+      align = c("l", "c", "c", "c", "c", "c", "c"))
+```
+
+
+```{r, include=F, echo=FALSE}
+
+grades <- data.frame(paygrade = 1:6)
+
+gap_table <- bind_rows(
+  bind_cols(grades, predict(poly_final_fit_y1,  new_data = grades)) |> mutate(Model = "y1_p50_earnings"),
+  bind_cols(grades, predict(poly_final_fit_y5,  new_data = grades)) |> mutate(Model = "y5_p50_earnings"),
+  bind_cols(grades, predict(poly_final_fit_y10, new_data = grades)) |> mutate(Model = "y10_p50_earnings")
+) |>
+  group_by(Model) |>
+  arrange(paygrade, .by_group = TRUE) |>
+  mutate(gap = .pred - lag(.pred),
+         step = paste0("E", paygrade - 1, " to E", paygrade)) |>
+  ungroup() |>
+  filter(!is.na(gap)) |>
+  select(Model, step, gap) |>
+  pivot_wider(names_from = step, values_from = gap) |>
+  left_join(
+    coef_table |> select(Model, `Ideal degree`),
+    by = "Model"
+  ) |>
+  relocate(`Ideal degree`, .after = Model)
+
+```
+
+```{r, include=T, echo=FALSE}
+
+kable(gap_table,
+      digits = 0,
+      format.args = list(big.mark = ","),
+      align = c("l", rep("c", ncol(gap_table) - 1)))
+
+```
+
+The coefficients of the first table can be fit to the polynomial model to find out what the expected difference in the 50th percentile earnings would be for each jump in paygrade (and corresponding rank).
