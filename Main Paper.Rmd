@@ -32,7 +32,7 @@ library(kableExtra)
 library(patchwork)
 ```
 
-# Preface:
+# Preface
 
 > The United States Census Bureau created recently released the Veteran Employment Outcomes (VEO). It provides labor market, earnings and employment outcomes of discharged veterans. The VEO is separated into separate accumulations of earnings and national employment figures based on defining characteristics. Each defining characteristic data set is compared against employment figures for honorably discharged veterans of each branch of the military. This project is focused on an exploration of the defining characteristics and their relationships with mean employment outcomes of veterans in the US. The data sets are diverse in observation quantities and observation quality, so it is not possible to coalesce them all into a single data set without access to the database from which they were queried. Because of this we chose to engage with the defining characteristics individually, and train our models with one defining characteristic as the predictor parameter of interest while working to improve the interpretation and prediction capacity of it's impact on the chosen response parameter.
 
@@ -522,15 +522,8 @@ collect_metrics(final_fit_knn_y10)$.estimate[[1]]
 |:--------------|:-------------:|:-------------:|
 | Random Forest | `r format(round(year_10_rf_RMSE$.estimate[1]), big.mark = ",")` "NOT CROSS VALIDATED" | N/A |
 | Standard MLR with interaction terms on earnings |  `r format(round(metrics_mlr_y10$.estimate[[1]]), big.mark = ",")` | N/A |
-<<<<<<< HEAD
 | Ridge Regression | `r format(round(y10_ridge_best_fit_RMSE$.estimate), big.mark = ",")` | `r format(best_ridge_y10_earnings$penalty, big.mark = ",")` |
 | KNN | `r format(round(collect_metrics(final_fit_knn_y10)$.estimate[[1]]), big.mark = ",")` | `r format(best_knn_y10_earnings$neighbors, big.mark = ",")` |
-=======
-| Ridge Regression | `r format(y10_ridge_best_fit_RMSE$.estimate, big.mark = ",")` | `r format(round(best_ridge_y10_earnings$penalty), big.mark = ",")` |
-| KNN | `r format(collect_metrics(final_fit_knn_y10)$.estimate[[1]], big.mark = ",")` | `r format(round(best_knn_y10_earnings$neighbors), big.mark = ",")` |
-
-
->>>>>>> refs/remotes/origin/main
 
 ## Veterans Employment Outcomes Analysis: Industry
 
@@ -1203,7 +1196,6 @@ branch_paygrade_table <- exp_values %>%
 
 ```
 
-<<<<<<< HEAD
 > - This table shows expected income numbers from the graph above while also showing the values for the 25 and 75 earning percentiles.  
 
 ::: {style="font-size: 80%; line-height: 1.2;"}
@@ -1219,25 +1211,21 @@ branch_paygrade_table <- exp_values %>%
 | 10   |     50     | 35612.20 |  39680.47   | 42511.06  | 43748.20 | 39497.06 |
 | 10   |     75     | 52560.38 |  58534.47   | 60787.24  | 63221.53 | 57523.81 |
 :::
-=======
+
 ## Veterans Employment Outcomes Analysis: Paygrade
 
-> Main Question: Does the rank achieved during military service impact post military earnings?
+- **Main Question:** Does the rank achieved during military service impact post military earnings?
 
 
-
-```{r}
+```{r, include=F, echo=F}
 # loading all of the data in
 
 Paygrade <- read.csv("veo_paygrade.csv")
 
 ```
+For this question I first separated out values that weren't as relevant to this question first into data-frames that could be worked with. 
 
-Does the rank achieved during military service impact post military earnings?
-
-For this question I first separated out values that weren't as relevant to this question first into dataframes that could be worked with. 
-
-```{r}
+```{r include=F, echo=F}
 # Preliminary work for the data
 
 # This is a regression problem, so the status variables can be removed and the cohort as well. 
@@ -1333,7 +1321,7 @@ Y1_p50_earnings_plot <- Paygrade_reduced_y1 |>
   geom_point(aes(paygrade, y1_p50_earnings), alpha = .3) +
   geom_line(aes(paygrade, .pred), data = paygrade_pred_y1) +
   scale_x_continuous(breaks = 1:6, labels = paste0("E", 1:6)) +
-  labs(title="Polynomial model of earnings relating to paygrade",x="Paygrade",y="Year 1 50th percentile earnings")
+  labs(title="Polynomial model of earnings v paygrade",x="Paygrade",y="Year 1 50th percentile earnings")
 
 ```
 
@@ -1380,7 +1368,7 @@ Y5_p50_earnings_plot <- Paygrade_reduced_y5 |>
   geom_point(aes(paygrade, y5_p50_earnings), alpha = .3) +
   geom_line(aes(paygrade, .pred), data = paygrade_pred_y5) +
   scale_x_continuous(breaks = 1:9, labels = paste0("E", 1:9)) +
-  labs(title="Polynomial model of earnings relating to paygrade",x="Paygrade",y="Year 5 50th percentile earnings")
+  labs(title="Polynomial model of earnings v paygrade",x="Paygrade",y="Year 5 50th percentile earnings")
 
 ```
 
@@ -1427,17 +1415,15 @@ Y10_p50_earnings_plot <- Paygrade_reduced_y10 |>
   geom_point(aes(paygrade, y10_p50_earnings), alpha = .3) +
   geom_line(aes(paygrade, .pred), data = paygrade_pred_y10) +
   scale_x_continuous(breaks = 1:9, labels = paste0("E", 1:9)) +
-  labs(title="Polynomial model of earnings relating to paygrade",x="Paygrade",y="Year 10 50th percentile earnings")
+  labs(title="Polynomial model of earnings v paygrade",x="Paygrade",y="Year 10 50th percentile earnings")
 
 ```
 
 Plots of the polynomial model: 
 
-```{r, include=F, echo=FALSE}
+```{r, include=T, echo=FALSE, fig.height=3.2, fig.width=12}
 
-Y1_p50_earnings_plot
-Y5_p50_earnings_plot
-Y10_p50_earnings_plot
+Y1_p50_earnings_plot + Y5_p50_earnings_plot + Y10_p50_earnings_plot
 
 ```
 
@@ -1462,7 +1448,7 @@ coef_table <- bind_rows(
 
 ```
 
-```{r, echo=FALSE}
+```{r, echo=FALSE, include=T}
 kable(coef_table,
       digits = 2,
       align = c("l", "c", "c", "c", "c", "c", "c"))
@@ -1494,7 +1480,7 @@ gap_table <- bind_rows(
 
 ```
 
-```{r, echo=FALSE}
+```{r, include=T, echo=FALSE}
 
 kable(gap_table,
       digits = 0,
@@ -1504,5 +1490,3 @@ kable(gap_table,
 ```
 
 The coefficients of the first table can be fit to the polynomial model to find out what the expected difference in the 50th percentile earnings would be for each jump in paygrade (and corresponding rank).
-
->>>>>>> refs/remotes/origin/main
